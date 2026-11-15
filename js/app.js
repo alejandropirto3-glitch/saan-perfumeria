@@ -39,13 +39,21 @@
     return config.products.find(function (p) { return p.id === id; });
   }
 
+  function isVisible(product) {
+    return product && product.enabled !== false;
+  }
+
+  function visibleProducts() {
+    return config.products.filter(isVisible);
+  }
+
   function inStock() {
-    return config.products.filter(function (p) { return E.isAvailable(p); });
+    return visibleProducts().filter(function (p) { return E.isAvailable(p); });
   }
 
   function availableById(id) {
     const p = productById(id);
-    return p && E.isAvailable(p) ? p : null;
+    return isVisible(p) && E.isAvailable(p) ? p : null;
   }
 
   function cartEntries() {
@@ -264,7 +272,7 @@
   }
 
   function renderProducts() {
-    const all = config.products;
+    const all = visibleProducts();
     const list = activeCategory === 'Todos' ? all : all.filter(function (p) { return p.category === activeCategory; });
 
     const chips = [{ id: 'Todos', label: 'Todos' }].concat(E.CATEGORIES.map(function (c) { return { id: c.id, label: c.id }; }));
@@ -278,12 +286,12 @@
     $('#productGrid').hidden = list.length === 0;
     const emptyText = $('#productsEmptyText');
     if (emptyText) {
-      emptyText.textContent = config.products.length
+      emptyText.textContent = all.length
         ? 'No encontramos perfumes con ese filtro.'
         : 'Todavía no hay perfumes publicados. Vuelve pronto para descubrir la colección.';
     }
     const clearFilter = $('#clearFilterBtn');
-    if (clearFilter) clearFilter.hidden = config.products.length === 0;
+    if (clearFilter) clearFilter.hidden = all.length === 0;
     $('#productsTitle').textContent = activeCategory === 'Todos' ? 'Más vendidos' : activeCategory;
     $('#productsSub').textContent = activeCategory === 'Todos'
       ? 'Los que más se llevan nuestros clientes.'
@@ -656,7 +664,7 @@
   /* ---------- Secciones visibles ---------- */
   function applySectionVisibility() {
     const s = config.sections;
-    const hasProducts = config.products.length > 0;
+    const hasProducts = visibleProducts().length > 0;
     $('#announcement').hidden = !s.announcement;
     $('#searchStrip').hidden = !s.search;
     $('#categorias').hidden = !s.categories;
@@ -947,7 +955,7 @@
   function searchProducts(q) {
     const query = normalizeText(q).trim();
     if (!query) return [];
-    return config.products.filter(function (p) {
+    return visibleProducts().filter(function (p) {
       return normalizeText([p.name, p.brand, p.category, p.description, p.size].join(' ')).indexOf(query) !== -1;
     });
   }
@@ -961,7 +969,7 @@
           ['Lattafa', 'Armaf', 'Vainilla', 'Unisex'].map(function (s) { return '<button class="chip" type="button" data-search-chip="' + esc(s) + '">' + esc(s) + '</button>'; }).join('') +
         '</div>' +
         '<div class="search-count" style="margin-top:24px">Más buscados</div>' +
-        '<div class="search-results">' + config.products.slice(0, 4).map(productCard).join('') + '</div>';
+        '<div class="search-results">' + visibleProducts().slice(0, 4).map(productCard).join('') + '</div>';
     }
     if (!results.length) {
       return '<div class="search-empty">No encontramos “' + esc(q) + '”. Prueba con otra marca, categoría o nota.</div>';

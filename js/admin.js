@@ -499,8 +499,9 @@
       const qty = E.availableQty(p);
       const out = qty <= 0;
       const low = qty > 0 && qty < 3;
+      const enabled = p.enabled !== false;
       return '' +
-        '<div class="admin-product-row' + (out ? ' is-out' : '') + '">' +
+        '<div class="admin-product-row' + (out ? ' is-out' : '') + (enabled ? '' : ' is-disabled') + '">' +
           '<div class="ap-product">' +
             '<span class="ap-thumb"><img src="' + esc(p.image || 'assets/img/placeholder.svg') + '" alt=""></span>' +
             '<div class="ap-info">' +
@@ -511,7 +512,9 @@
           '</div>' +
           '<span class="ap-cat">' + esc(p.category) + '</span>' +
           '<span class="ap-price">' + E.formatPrice(p.price) + (Number(p.oldPrice) > Number(p.price) ? '<small>' + E.formatPrice(p.oldPrice) + '</small>' : '') + '</span>' +
-          '<span class="ap-stock' + (out ? ' is-out' : (low ? ' is-low' : '')) + '">' + (out ? 'Agotado' : qty + (qty === 1 ? ' disponible' : ' disponibles')) + '</span>' +
+          '<div class="ap-stock-cell"><span class="ap-stock' + (out ? ' is-out' : (low ? ' is-low' : '')) + '">' + (out ? 'Agotado' : qty + (qty === 1 ? ' disponible' : ' disponibles')) + '</span>' +
+            '<button class="switch switch-sm" type="button" role="switch" aria-checked="' + String(enabled) + '" data-product-enabled="' + esc(p.id) + '" title="' + (enabled ? 'Visible en la tienda' : 'Oculto en la tienda') + '" aria-label="Mostrar u ocultar ' + esc(p.name) + ' en la tienda"></button>' +
+          '</div>' +
           '<div class="ap-actions">' +
             '<button class="btn-ad-icon" type="button" data-edit-product="' + esc(p.id) + '" aria-label="Editar ' + esc(p.name) + '" title="Editar">' + icon('edit') + '</button>' +
             '<button class="btn-ad-icon is-danger" type="button" data-delete-product="' + esc(p.id) + '" aria-label="Eliminar ' + esc(p.name) + '" title="Eliminar">' + icon('trash') + '</button>' +
@@ -522,11 +525,30 @@
     $('#adminProductsEmpty').hidden = list.length > 0;
   }
 
+  function toggleProductEnabled(id) {
+    const p = config.products.find(function (x) { return x.id === id; });
+    if (!p) return;
+    p.enabled = p.enabled === false;
+    if (!saveNow(true)) return;
+    renderProductList();
+    renderInventory();
+    const message = p.enabled
+      ? '“' + p.name + '” está visible en la tienda'
+      : '“' + p.name + '” está oculto en la tienda';
+    const cloudReady = window.SAANFirebase && typeof window.SAANFirebase.configured === 'function' && window.SAANFirebase.configured();
+    if (!cloudReady) { toast(message); return; }
+    E.cloudWriteProduct(p).then(function () {
+      toast(message);
+    }).catch(function () {
+      toast('Cambio guardado en este dispositivo, pero no se pudo sincronizar con Firebase. Revisa tu conexión.', true);
+    });
+  }
+
   function productFormHtml(p) {
     const isEdit = !!p;
     const data = p || {
       name: '', brand: '', price: '', oldPrice: '', category: E.CATEGORIES[0].id,
-      size: '100 ml', description: '', image: '', stock: true, stockQty: 10, featured: false, badge: ''
+      size: '100 ml', description: '', image: '', stock: true, stockQty: 10, enabled: true, featured: false, badge: ''
     };
     if (data.stockQty === undefined || data.stockQty === null) {
       data.stockQty = data.stock === false ? 0 : 10;
@@ -587,7 +609,8 @@
               '</div>' +
               '<p class="image-spec">' + icon('image') + '<span><strong>Foto del producto:</strong> 1000 × 1000 px (cuadrada 1:1, fondo limpio).</span></p>' +
             '</div>' +
-            '<div class="field-full">' +
+            '<div class="field-full form-grid-2">' +
+              '<div class="check-row"><input type="checkbox" id="pfEnabled"' + (data.enabled !== false ? ' checked' : '') + '><label for="pfEnabled">Visible en la tienda<small>Mostrar u ocultar</small></label></div>' +
               '<div class="check-row"><input type="checkbox" id="pfFeatured"' + (data.featured ? ' checked' : '') + '><label for="pfFeatured">Destacado<small>En selecciones especiales</small></label></div>' +
             '</div>' +
           '</div>' +
@@ -763,6 +786,7 @@
     const badge = $('#pfBadge').value.trim();
     const description = $('#pfDescription').value.trim();
     const stockQty = parseInt($('#pfStockQty').value, 10);
+    const enabled = $('#pfEnabled').checked;
     const featured = $('#pfFeatured').checked;
     const err = $('#pfError');
 
@@ -807,6 +831,7 @@
       image: draftImage || 'assets/img/placeholder.svg',
       stock: stockQty > 0,
       stockQty: stockQty,
+      enabled: enabled,
       featured: featured,
       badge: badge
     };
@@ -889,8 +914,9 @@
       const qty = E.availableQty(p);
       const low = qty > 0 && qty < 3;
       const out = qty <= 0;
+      const enabled = p.enabled !== false;
       return '' +
-        '<div class="inventory-row' + (out ? ' is-out' : (low ? ' is-low' : '')) + '">' +
+        '<div class="inventory-row' + (out ? ' is-out' : (low ? ' is-low' : '')) + (enabled ? '' : ' is-disabled') + '">' +
           '<div class="ap-product">' +
             '<span class="ap-thumb"><img src="' + esc(p.image || 'assets/img/placeholder.svg') + '" alt=""></span>' +
             '<div class="ap-info"><strong>' + esc(p.name) + '</strong><span>' + esc(p.brand) + (p.size ? ' · ' + esc(p.size) : '') + '</span></div>' +
@@ -898,6 +924,7 @@
           '<strong class="inventory-qty">' + qty + '</strong>' +
           '<span class="ap-stock' + (out ? ' is-out' : (low ? ' is-low' : '')) + '">' + (out ? 'Agotado' : (low ? 'Bajo stock' : 'Disponible')) + '</span>' +
           '<div class="inventory-actions">' +
+            '<button class="switch switch-sm" type="button" role="switch" aria-checked="' + String(enabled) + '" data-product-enabled="' + esc(p.id) + '" title="' + (enabled ? 'Visible en la tienda' : 'Oculto en la tienda') + '" aria-label="Mostrar u ocultar ' + esc(p.name) + ' en la tienda"></button>' +
             '<button class="inv-btn is-in" type="button" data-inv-product="' + esc(p.id) + '" data-inv-type="in">+ Entrada</button>' +
             '<button class="inv-btn is-out" type="button" data-inv-product="' + esc(p.id) + '" data-inv-type="out">- Salida</button>' +
           '</div>' +
@@ -1454,6 +1481,9 @@
 
       const del = t.closest('[data-delete-product]');
       if (del) { deleteProduct(del.getAttribute('data-delete-product')); return; }
+
+      const enableBtn = t.closest('[data-product-enabled]');
+      if (enableBtn) { toggleProductEnabled(enableBtn.getAttribute('data-product-enabled')); return; }
 
       const stockFilterBtn = t.closest('[data-stock-filter]');
       if (stockFilterBtn) {

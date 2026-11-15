@@ -135,6 +135,13 @@ El panel tiene 8 secciones:
    - Indicar la "Cantidad disponible (Stock)" de cada perfume.
      Si llega a 0, el perfume sigue visible en la tienda con la
      etiqueta "Agotado" y el botón de compra desactivado.
+   - Usar el interruptor "Visible en la tienda" de cada fila para
+     mostrar u ocultar un perfume sin borrarlo. El cambio se guarda
+     al instante en Firestore y la tienda pública lo aplica en
+     segundos: apagado = el perfume desaparece del catálogo, la
+     búsqueda y el carrito; encendido = vuelve a aparecer.
+     También puedes activarlo desde el formulario al crear o
+     editar un perfume.
    - Buscar y filtrar por stock.
 
    La foto ideal de cada perfume mide 1000 x 1000 píxeles.
@@ -148,6 +155,10 @@ El panel tiene 8 secciones:
    - Ver un resumen rápido: unidades totales, productos con bajo
      stock (menos de 3 unidades) y productos agotados.
    - Consultar la tabla de mercancía con cada perfume y su stock.
+   - Activar o desactivar cada perfume con el interruptor de la
+     columna de stock. Apagado significa "oculto en la tienda"
+     (no se borra y conserva sus unidades); encendido lo publica
+     de nuevo. Se sincroniza con Firestore al momento.
    - Usar "+ Agregar nuevo perfume" desde esta sección si estás
      revisando el inventario.
    - Usar los botones "+ Entrada" y "- Salida" para registrar
@@ -320,6 +331,13 @@ impórtalo una vez en el nuevo dominio.
   Sigue visible en la tienda con la etiqueta "Agotado" y el botón
   de compra desactivado. Vuelve a aparecer disponible cuando
   registres una entrada de stock desde Inventario.
+
+¿Cómo oculto un perfume sin eliminarlo?
+  Apaga el interruptor "Visible en la tienda" en su fila de
+  Perfumes o Inventario. El cambio se guarda al instante en
+  Firestore y el perfume desaparece del catálogo público, la
+  búsqueda y el carrito, sin perder su stock ni sus datos.
+  Vuelve a encenderlo para publicarlo de nuevo.
 
 ¿Cómo se publican las reseñas?
   El cliente envía su opinión desde la tienda y queda pendiente.

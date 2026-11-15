@@ -234,6 +234,7 @@
       qty = Math.max(0, Math.round(qty));
       p.stockQty = qty;
       p.stock = qty > 0;
+      p.enabled = p.enabled !== false;
       const tax = inferTaxonomy(p);
       p.fragranceType = tax.fragranceType;
       p.gender = tax.gender;

@@ -1,0 +1,12 @@
+{
+  "name": "saan-admin-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Herramientas de administración de SAAN",
+  "scripts": {
+    "set-admin": "node set-admin-claim.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

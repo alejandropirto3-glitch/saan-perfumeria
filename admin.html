@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0A0A0A">
+  <title>Panel de administración · SAAN</title>
+  <link rel="icon" type="image/webp" href="assets/img/logo.webp">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin-body">
+
+  <!-- ============ LOGIN ============ -->
+  <section class="login-view" id="loginView">
+    <div class="login-stage">
+      <div class="login-brand-side">
+        <div class="login-brand-overlay" aria-hidden="true"></div>
+        <div class="login-brand-content">
+          <span class="login-logo" id="loginLogo"></span>
+          <div class="login-quote">
+            <p class="login-kicker">Panel de administración</p>
+            <h1>Tu tienda.<br>Tus reglas.</h1>
+            <p>Administra perfumes, marca y contenido sin tocar una sola línea de código.</p>
+          </div>
+          <div class="login-foot">
+            <span class="login-dot"></span>
+            <span>Acceso privado · solo personal autorizado</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="login-form-side">
+        <a class="login-back" href="index.html">
+          <span data-icon="arrowLeft"></span> Volver a la tienda
+        </a>
+        <form class="login-card" id="loginForm" autocomplete="off">
+          <div class="login-card-icon"><span data-icon="lock"></span></div>
+          <h2>Bienvenido de nuevo</h2>
+          <p class="login-sub">Inicia sesión con tu cuenta de administrador de <strong id="loginStoreName">SAAN</strong>.</p>
+
+          <label class="field">
+            <span class="field-label">Correo electrónico</span>
+            <input type="email" id="loginEmail" placeholder="admin@tutienda.com" autocomplete="username" required>
+          </label>
+          <label class="field">
+            <span class="field-label">Contraseña</span>
+            <span class="password-wrap">
+              <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password" required>
+              <button type="button" class="password-toggle" id="loginToggle" aria-label="Mostrar contraseña"><span data-icon="eye"></span></button>
+            </span>
+          </label>
+
+          <p class="login-error" id="loginError" role="alert" hidden></p>
+
+          <button class="btn-ad btn-ad-primary btn-ad-block" type="submit" id="loginSubmit">
+            Entrar al panel <span data-icon="arrow"></span>
+          </button>
+
+          <p class="login-help">El acceso está protegido por Firebase Authentication. Configura tus credenciales en <strong>js/firebase-config.js</strong>.</p>
+        </form>
+        <p class="login-copyright">© <span id="loginYear"></span> SAAN · Sistema de administración</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PANEL ============ -->
+  <div class="admin-shell" id="adminApp" hidden>
+    <aside class="ad-sidebar" id="adSidebar">
+      <div class="ad-sidebar-brand">
+        <span class="ad-logo" id="sideLogo"></span>
+        <span class="ad-panel-tag">Panel</span>
+      </div>
+
+      <nav class="ad-nav" aria-label="Secciones del panel">
+        <button class="ad-nav-item is-active" type="button" data-tab="branding">
+          <span class="ad-nav-ico" data-icon="eye"></span>
+          <span>Identidad y marca</span>
+        </button>
+        <button class="ad-nav-item" type="button" data-tab="products">
+          <span class="ad-nav-ico" data-icon="bag"></span>
+          <span>Perfumes</span>
+          <span class="ad-nav-count" id="navProductCount">0</span>
+        </button>
+        <button class="ad-nav-item" type="button" data-tab="inventory">
+          <span class="ad-nav-ico" data-icon="box"></span>
+          <span>Inventario</span>
+          <span class="ad-nav-count is-alert" id="navInventoryAlerts" hidden>0</span>
+        </button>
+        <button class="ad-nav-item" type="button" data-tab="reviews">
+          <span class="ad-nav-ico" data-icon="star"></span>
+          <span>Reseñas</span>
+          <span class="ad-nav-count is-alert" id="navReviewCount" hidden>0</span>
+        </button>
+        <button class="ad-nav-item" type="button" data-tab="categories">
+          <span class="ad-nav-ico" data-icon="image"></span>
+          <span>Categorías</span>
+        </button>
+        <button class="ad-nav-item" type="button" data-tab="sections">
+          <span class="ad-nav-ico" data-icon="menu"></span>
+          <span>Secciones</span>
+        </button>
+        <button class="ad-nav-item" type="button" data-tab="whatsapp">
+          <span class="ad-nav-ico" data-icon="whatsapp"></span>
+          <span>WhatsApp</span>
+        </button>
+        <button class="ad-nav-item" type="button" data-tab="backup">
+          <span class="ad-nav-ico" data-icon="download"></span>
+          <span>Respaldo</span>
+        </button>
+      </nav>
+
+      <div class="ad-sidebar-note">
+        <span class="ad-sidebar-note-dot"></span>
+        <div>
+          <strong>Guardado automático</strong>
+          <p>Todos los cambios se guardan en este navegador.</p>
+        </div>
+      </div>
+
+      <div class="ad-sidebar-foot">
+        <a class="ad-side-link" href="index.html" target="_blank" rel="noopener"><span data-icon="arrow"></span> Ver tienda</a>
+        <button class="ad-side-link" type="button" id="logoutBtn"><span data-icon="lock"></span> Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <div class="ad-main">
+      <header class="ad-topbar">
+        <div class="ad-topbar-title">
+          <span class="ad-breadcrumb">Panel <span>/</span> <strong id="breadcrumb">Identidad y marca</strong></span>
+          <h1 id="pageTitle">Identidad y marca</h1>
+        </div>
+        <div class="ad-topbar-actions">
+          <span class="save-status" id="saveStatus"><span class="save-dot"></span><span id="saveStatusText">Guardado automático activo</span></span>
+          <button class="btn-ad btn-ad-ghost" type="button" id="viewStoreBtn"><span data-icon="arrow"></span> Ver tienda</button>
+          <button class="btn-ad btn-ad-primary" type="button" id="saveNowBtn"><span data-icon="check"></span> Guardar ahora</button>
+          <button class="ad-menu-toggle" type="button" id="adMenuToggle" aria-label="Abrir menú"><span data-icon="menu"></span></button>
+        </div>
+      </header>
+
+      <div class="ad-content">
+
+        <!-- ---------- IDENTIDAD ---------- -->
+        <section class="ad-panel is-active" data-panel="branding">
+          <div class="panel-intro">
+            <div>
+              <p class="panel-kicker">Función 01</p>
+              <h2>Identidad visual y marca</h2>
+              <p>Cambia el nombre, el logo, los textos, los colores, la tipografía y los bordes de toda la tienda. Los cambios se aplican al instante.</p>
+            </div>
+            <span class="panel-badge"><span data-icon="check"></span> Editable sin código</span>
+          </div>
+
+          <div class="branding-layout">
+            <div class="branding-fields">
+            <div class="ad-card">
+              <div class="ad-card-head">
+                <div>
+                  <h3>Nombre y logo</h3>
+                  <p>Cómo se ve tu tienda en el encabezado y el pie de página.</p>
+                </div>
+              </div>
+              <div class="logo-row">
+                <div class="logo-preview" id="logoPreview"></div>
+                <div class="logo-actions">
+                  <div class="logo-btn-row">
+                    <label class="btn-ad btn-ad-ghost btn-ad-sm" for="logoInput"><span data-icon="upload"></span> Subir logo</label>
+                    <button class="btn-ad btn-ad-text btn-ad-sm logo-delete" type="button" id="logoDelete" title="Eliminar logo y usar el nombre de la marca"><span data-icon="trash"></span> Eliminar logo</button>
+                  </div>
+                  <input type="file" id="logoInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+                  <p class="hint">PNG, JPG o WEBP. Fondo transparente recomendado. Se optimiza automáticamente.</p>
+                  <p class="image-spec"><strong>Logo:</strong> PNG o WEBP con fondo transparente (recomendado 800 × 400 px).</p>
+                </div>
+              </div>
+              <label class="field">
+                <span class="field-label">Nombre de la tienda</span>
+                <input type="text" data-bind="branding.storeName" maxlength="40" placeholder="SAAN">
+                <span class="field-hint">Se actualiza al instante en la barra superior, el footer y los mensajes de WhatsApp.</span>
+              </label>
+              <label class="field">
+                <span class="field-label">Texto de la barra de anuncio</span>
+                <input type="text" data-bind="branding.announcement" maxlength="90" placeholder="ENVÍO GRATIS A TODA VENEZUELA">
+              </label>
+            </div>
+
+            <div class="ad-card">
+              <div class="ad-card-head">
+                <div>
+                  <h3>Portada</h3>
+                  <p>El primer mensaje que ve tu cliente.</p>
+                </div>
+              </div>
+              <label class="field">
+                <span class="field-label">Texto superior <span class="field-optional">kicker</span></span>
+                <input type="text" data-bind="branding.heroKicker" maxlength="70" placeholder="PERFUMERÍA 100% ORIGINAL">
+              </label>
+              <label class="field">
+                <span class="field-label">Título principal</span>
+                <textarea data-bind="branding.heroTitle" rows="2" maxlength="100" placeholder="HAZ QUE&#10;TE RECUERDEN."></textarea>
+                <span class="field-hint">Pulsa Enter para crear una nueva línea en el título.</span>
+              </label>
+              <label class="field">
+                <span class="field-label">Subtítulo</span>
+                <textarea data-bind="branding.heroSubtitle" rows="2" maxlength="180" placeholder="Fragancias árabes y de diseñador..."></textarea>
+              </label>
+              <div class="hero-image-row">
+                <div class="hero-image-preview" id="heroImagePreview"></div>
+                <div class="logo-actions">
+                  <div class="logo-btn-row">
+                    <label class="btn-ad btn-ad-ghost btn-ad-sm" for="heroImageInput"><span data-icon="upload"></span> Cambiar portada</label>
+                    <button class="btn-ad btn-ad-text btn-ad-sm logo-delete" type="button" id="heroImageDelete" title="Eliminar portada y usar el fondo base"><span data-icon="trash"></span> Eliminar portada</button>
+                  </div>
+                  <input type="file" id="heroImageInput" accept="image/png,image/jpeg,image/webp" hidden>
+                  <p class="hint">Se optimiza automáticamente. Usa una foto horizontal y nítida.</p>
+                </div>
+              </div>
+              <div class="image-specs">
+                <p class="image-spec"><span data-icon="image"></span><span><strong>Banner principal de portada:</strong> 1920 × 1080 px (horizontal 16:9).</span></p>
+                <p class="image-spec"><span data-icon="image"></span><span><strong>Banner de destacados / 3 perfumes:</strong> 1200 × 800 px.</span></p>
+              </div>
+            </div>
+
+            <div class="ad-card ad-card-full branding-visual">
+              <div class="ad-card-head">
+                <div>
+                  <h3>Personalización visual</h3>
+                  <p>Colores, tipografía y bordes de toda la tienda.</p>
+                </div>
+                <span class="live-tag"><span></span> En vivo</span>
+              </div>
+
+              <div class="theme-mode-row">
+                <span class="field-label">Modo de fondo</span>
+                <div class="mode-switch" id="modeSwitch">
+                  <button class="mode-btn" type="button" data-color-mode="light" aria-pressed="false"><span class="mode-dot is-light"></span>Claro</button>
+                  <button class="mode-btn" type="button" data-color-mode="cream" aria-pressed="false"><span class="mode-dot is-cream"></span>Crema</button>
+                  <button class="mode-btn" type="button" data-color-mode="dark" aria-pressed="false"><span class="mode-dot is-dark"></span>Oscuro</button>
+                </div>
+              </div>
+
+              <div class="color-control theme-primary">
+                <div class="color-picker-wrap">
+                  <input type="color" id="colorPicker" value="#0a0a0a" aria-label="Elegir color principal">
+                  <span class="color-picker-label">Color de marca</span>
+                </div>
+                <label class="field field-inline">
+                  <span class="field-label">Código HEX</span>
+                  <input type="text" id="colorHex" value="#0A0A0A" maxlength="7" spellcheck="false">
+                </label>
+              </div>
+              <div class="preset-row" id="presetRow">
+                <button class="preset" type="button" data-color="#0A0A0A" style="--sw:#0A0A0A" aria-label="Negro"></button>
+                <button class="preset" type="button" data-color="#7C1F2E" style="--sw:#7C1F2E" aria-label="Vino"></button>
+                <button class="preset" type="button" data-color="#1F4D3D" style="--sw:#1F4D3D" aria-label="Verde bosque"></button>
+                <button class="preset" type="button" data-color="#1D3557" style="--sw:#1D3557" aria-label="Azul noche"></button>
+                <button class="preset" type="button" data-color="#A67C2E" style="--sw:#A67C2E" aria-label="Dorado"></button>
+                <button class="preset" type="button" data-color="#8C4A5B" style="--sw:#8C4A5B" aria-label="Rosa antiguo"></button>
+                <button class="preset" type="button" data-color="#3B3B3B" style="--sw:#3B3B3B" aria-label="Grafito"></button>
+              </div>
+
+              <div class="theme-divider"></div>
+
+              <div class="theme-color-grid">
+                <label class="field theme-color-field">
+                  <span class="field-label">Fondo general</span>
+                  <span class="color-hex-row">
+                    <input type="color" id="bgColorPicker" data-color-input="backgroundColor" value="#ffffff" aria-label="Color de fondo general">
+                    <input type="text" class="color-hex-input" id="bgColorHex" data-color-hex="backgroundColor" value="#FFFFFF" maxlength="7" spellcheck="false">
+                  </span>
+                  <span class="field-hint">Página, secciones y buscador.</span>
+                </label>
+                <label class="field theme-color-field">
+                  <span class="field-label">Fondo de tarjetas</span>
+                  <span class="color-hex-row">
+                    <input type="color" id="cardColorPicker" data-color-input="cardColor" value="#ffffff" aria-label="Color de fondo de las tarjetas">
+                    <input type="text" class="color-hex-input" id="cardColorHex" data-color-hex="cardColor" value="#FFFFFF" maxlength="7" spellcheck="false">
+                  </span>
+                  <span class="field-hint">Productos, testimonios y paneles.</span>
+                </label>
+                <label class="field theme-color-field">
+                  <span class="field-label">Textos y títulos</span>
+                  <span class="color-hex-row">
+                    <input type="color" id="textColorPicker" data-color-input="textColor" value="#0a0a0a" aria-label="Color de textos y títulos">
+                    <input type="text" class="color-hex-input" id="textColorHex" data-color-hex="textColor" value="#0A0A0A" maxlength="7" spellcheck="false">
+                  </span>
+                  <span class="field-hint">Contraste principal de la tienda.</span>
+                </label>
+                <label class="field theme-color-field">
+                  <span class="field-label">Acento secundario</span>
+                  <span class="color-hex-row">
+                    <input type="color" id="accentColorPicker" data-color-input="accentColor" value="#0a0a0a" aria-label="Color de acento secundario">
+                    <input type="text" class="color-hex-input" id="accentColorHex" data-color-hex="accentColor" value="#0A0A0A" maxlength="7" spellcheck="false">
+                  </span>
+                  <span class="field-hint">Precios, etiquetas y detalles.</span>
+                </label>
+              </div>
+
+              <div class="theme-style-grid">
+                <div class="theme-style-block">
+                  <span class="field-label">Tipografía</span>
+                  <div class="font-style-grid" id="fontStyleGrid">
+                    <button class="style-choice font-choice" type="button" data-font-style="elegant" aria-pressed="false">
+                      <span class="style-sample is-serif">Aa</span>
+                      <span><strong>Elegante</strong><small>Serif clásica</small></span>
+                    </button>
+                    <button class="style-choice font-choice" type="button" data-font-style="modern" aria-pressed="false">
+                      <span class="style-sample is-sans">Aa</span>
+                      <span><strong>Moderna</strong><small>Sans-serif</small></span>
+                    </button>
+                    <button class="style-choice font-choice" type="button" data-font-style="minimal" aria-pressed="false">
+                      <span class="style-sample is-minimal">Aa</span>
+                      <span><strong>Minimalista</strong><small>Limpia y neutra</small></span>
+                    </button>
+                  </div>
+                </div>
+                <div class="theme-style-block">
+                  <span class="field-label">Estilo de bordes</span>
+                  <div class="corner-style-grid" id="cornerStyleGrid">
+                    <button class="style-choice corner-choice" type="button" data-corner-style="square" aria-pressed="false">
+                      <span class="corner-sample is-square"></span>
+                      <span><strong>Cuadrados</strong><small>Rectos</small></span>
+                    </button>
+                    <button class="style-choice corner-choice" type="button" data-corner-style="soft" aria-pressed="false">
+                      <span class="corner-sample is-soft"></span>
+                      <span><strong>Redondeados</strong><small>Suaves</small></span>
+                    </button>
+                    <button class="style-choice corner-choice" type="button" data-corner-style="pill" aria-pressed="false">
+                      <span class="corner-sample is-pill"></span>
+                      <span><strong>Píldora</strong><small>Muy redondeados</small></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="color-note">
+                <span data-icon="shield"></span>
+                <p>El contraste del texto de la barra superior se ajusta automáticamente. Los demás colores se aplican tal como los elijas.</p>
+              </div>
+            </div>
+            </div>
+
+            <div class="ad-card ad-card-preview branding-preview">
+              <div class="ad-card-head">
+                <div>
+                  <h3>Vista previa en vivo</h3>
+                  <p>Colores, tipografía, bordes y contenido de la tienda.</p>
+                </div>
+                <span class="live-tag"><span></span> En vivo</span>
+              </div>
+              <div class="mini-store" id="miniStore">
+                <div class="mini-announce" id="miniAnnounce">ENVÍO GRATIS A TODA VENEZUELA</div>
+                <div class="mini-header">
+                  <span class="mini-logo" id="miniLogo">SAAN</span>
+                  <span class="mini-nav">Perfumes&nbsp;&nbsp; Árabes&nbsp;&nbsp; Unisex</span>
+                </div>
+                <div class="mini-hero">
+                  <p class="mini-kicker" id="miniKicker">PERFUMERÍA 100% ORIGINAL</p>
+                  <h4 id="miniTitle">HAZ QUE<br>TE RECUERDEN.</h4>
+                  <p id="miniSubtitle">Fragancias árabes y de diseñador con envío gratis.</p>
+                  <span class="mini-btn" id="miniBtn">Encuentra el tuyo →</span>
+                </div>
+                <div class="mini-page" id="miniPage">
+                  <div class="mini-page-head">
+                    <div>
+                      <span class="mini-page-kicker">Selección de la casa</span>
+                      <strong class="mini-page-title">Más vendidos</strong>
+                    </div>
+                    <span class="mini-page-link">Ver todo →</span>
+                  </div>
+                  <div class="mini-product-card">
+                    <span class="mini-product-media"></span>
+                    <div class="mini-product-info">
+                      <span class="mini-product-brand">ARMAF</span>
+                      <strong class="mini-product-name">Club De Nuit</strong>
+                      <p class="mini-product-copy">Dulce, elegante y con excelente fijación.</p>
+                      <div class="mini-product-bottom">
+                        <span class="mini-price">$54.01</span>
+                        <span class="mini-badge">MÁS VENDIDO</span>
+                      </div>
+                    </div>
+                  </div>
+                  <button class="mini-cta" type="button">Pedir por WhatsApp</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- PERFUMES ---------- -->
+        <section class="ad-panel" data-panel="products" hidden>
+          <div class="panel-intro">
+            <div>
+              <p class="panel-kicker">Función 02</p>
+              <h2>Gestión de perfumes</h2>
+              <p>Añade, edita o elimina fragancias. Indica la cantidad disponible y actualízala desde Inventario.</p>
+            </div>
+            <button class="btn-ad btn-ad-primary btn-ad-cta" type="button" id="addProductBtn"><span data-icon="plus"></span> Agregar nuevo perfume</button>
+          </div>
+
+          <div class="ad-card ad-card-table">
+            <div class="table-toolbar">
+              <label class="ad-search">
+                <span data-icon="search"></span>
+                <input type="search" id="productSearch" placeholder="Buscar por nombre, marca o categoría..." aria-label="Buscar perfume">
+              </label>
+              <div class="table-filters" id="stockFilters">
+                <button class="seg is-active" type="button" data-stock-filter="all">Todos</button>
+                <button class="seg" type="button" data-stock-filter="in">En stock</button>
+                <button class="seg" type="button" data-stock-filter="out">Agotados</button>
+              </div>
+            </div>
+            <div class="table-head products-head">
+              <span>Perfume</span>
+              <span>Categoría</span>
+              <span>Precio</span>
+              <span>Stock</span>
+              <span>Acciones</span>
+            </div>
+            <div class="admin-product-list" id="adminProductList"></div>
+            <div class="admin-empty" id="adminProductsEmpty" hidden>
+              <span data-icon="bag"></span>
+              <h3>No hay perfumes que coincidan</h3>
+              <p>Prueba con otra búsqueda o añade una nueva fragancia.</p>
+              <button class="btn-ad btn-ad-primary btn-ad-sm" type="button" data-add-product> Agregar nuevo perfume</button>
+            </div>
+          </div>
+
+          <div class="ad-tip">
+            <span data-icon="eye"></span>
+            <p><strong>Consejo:</strong> cuando el stock llega a <em>0</em>, el perfume sigue visible con la etiqueta “Agotado”. Registra una entrada desde Inventario para volver a publicarlo disponible.</p>
+          </div>
+        </section>
+
+        <!-- ---------- RESEÑAS ---------- -->
+        <section class="ad-panel" data-panel="reviews" hidden>
+          <div class="panel-intro">
+            <div>
+              <p class="panel-kicker">Moderación de reseñas</p>
+              <h2>Opiniones de clientes</h2>
+              <p>Revisa las opiniones enviadas desde la tienda. Solo las aprobadas se publican en la página principal.</p>
+            </div>
+            <span class="panel-badge"><span data-icon="star"></span> <span id="reviewPendingBadge">0 pendientes</span></span>
+          </div>
+
+          <div class="ad-card">
+            <div class="ad-card-head">
+              <div>
+                <h3>Opiniones enviadas</h3>
+                <p>Aprobar publica la reseña al instante; eliminar la borra del sistema.</p>
+              </div>
+            </div>
+            <div class="admin-review-list" id="adminReviewList"></div>
+            <div class="admin-empty" id="adminReviewEmpty" hidden>
+              <span data-icon="star"></span>
+              <h3>No hay reseñas todavía</h3>
+              <p>Cuando un cliente envíe una opinión desde la tienda, aparecerá aquí para moderación.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- CATEGORÍAS ---------- -->
+        <section class="ad-panel" data-panel="categories" hidden>
+          <div class="panel-intro">
+            <div>
+              <p class="panel-kicker">Explora por categoría</p>
+              <h2>Imágenes de categorías</h2>
+              <p>Personaliza la imagen de fondo de cada tarjeta. Si dejas una categoría sin imagen, se usará un fondo limpio con sus colores.</p>
+            </div>
+            <span class="panel-badge"><span data-icon="image"></span> 800 × 1000 px</span>
+          </div>
+
+          <div class="ad-card">
+            <div class="ad-card-head">
+              <div>
+                <h3>Tarjetas de categoría</h3>
+                <p>Sube una imagen o pega una URL. La medida sugerida evita deformaciones.</p>
+              </div>
+            </div>
+            <div class="category-admin-list" id="categoryImageList"></div>
+          </div>
+        </section>
+
+        <!-- ---------- SECCIONES ---------- -->
+        <section class="ad-panel" data-panel="sections" hidden>
+          <div class="panel-intro">
+            <div>
+              <p class="panel-kicker">Función 03</p>
+              <h2>Interruptores de secciones</h2>
+              <p>Enciende o apaga secciones y elementos sin romper el diseño. La tienda se adapta automáticamente.</p>
+            </div>
+            <span class="panel-badge"><span data-icon="check"></span> Cambios en vivo</span>
+          </div>
+
+          <div class="sections-layout">
+            <div class="sections-switches">
+              <div class="section-group">
+                <h3 class="group-title">Portada y navegación</h3>
+                <div class="ad-card switch-list" id="switchListTop"></div>
+              </div>
+              <div class="section-group">
+                <h3 class="group-title">Contenido de la tienda</h3>
+                <div class="ad-card switch-list" id="switchListContent"></div>
+              </div>
+              <div class="section-group">
+                <h3 class="group-title">Elementos y acciones</h3>
+                <div class="ad-card switch-list" id="switchListActions"></div>
+              </div>
+
+              <div class="ad-tip">
+                <span data-icon="shield"></span>
+                <p>Ocultar una sección no elimina su contenido ni tus perfumes. Puedes volver a encenderla cuando quieras.</p>
+              </div>
+            </div>
+
+            <aside class="section-preview-panel">
+              <div class="section-preview-head">
+                <div>
+                  <h3>Vista previa en vivo</h3>
+                  <p>Mira qué desaparece de la tienda al apagar cada bloque.</p>
+                </div>
+                <span class="live-tag"><span></span> En vivo</span>
+              </div>
+              <div class="mini-shop" id="sectionPreview" aria-label="Vista previa de las secciones de la tienda">
+                <div class="ms-announce" data-preview-block="announcement"><span>ENVÍO GRATIS A TODA VENEZUELA</span></div>
+                <div class="ms-header">
+                  <span class="ms-menu"></span>
+                  <span class="ms-logo" id="previewLogo">SAAN</span>
+                  <span class="ms-icons"><i></i><i></i><i></i></span>
+                </div>
+                <div class="ms-search" data-preview-block="search"><span class="ms-search-line"></span><span class="ms-search-btn"></span></div>
+                <div class="ms-hero">
+                  <span class="ms-kicker"></span>
+                  <strong>HAZ QUE<br>TE RECUERDEN.</strong>
+                  <span class="ms-hero-btn"></span>
+                </div>
+                <div class="ms-scent" data-preview-block="scentAI">
+                  <span class="ms-beta">SCENT AI · BETA</span>
+                  <strong>Tu perfume ideal</strong>
+                  <span class="ms-pills"><i></i><i></i><i></i></span>
+                </div>
+                <div class="ms-categories" data-preview-block="categories"><i></i><i></i><i></i></div>
+                <div class="ms-offer" data-preview-block="offerBanner"><span>10% OFF</span><i></i></div>
+                <div class="ms-products" data-preview-block="bestsellers">
+                  <div class="ms-product">
+                    <span class="ms-product-img"></span>
+                    <span class="ms-fav" data-preview-block="favorites">♡</span>
+                    <span class="ms-product-line"></span>
+                    <span class="ms-buy" data-preview-block="buyButtons">PEDIR</span>
+                  </div>
+                  <div class="ms-product">
+                    <span class="ms-product-img"></span>
+                    <span class="ms-fav" data-preview-block="favorites">♡</span>
+                    <span class="ms-product-line"></span>
+                    <span class="ms-buy" data-preview-block="buyButtons">PEDIR</span>
+                  </div>
+                  <div class="ms-product">
+                    <span class="ms-product-img"></span>
+                    <span class="ms-fav" data-preview-block="favorites">♡</span>
+                    <span class="ms-product-line"></span>
+                    <span class="ms-buy" data-preview-block="buyButtons">PEDIR</span>
+                  </div>
+                </div>
+                <div class="ms-selections" data-preview-block="selections"><span></span><span></span><span></span></div>
+                <div class="ms-notes" data-preview-block="notes"><i></i><i></i><i></i></div>
+                <div class="ms-testimonials" data-preview-block="testimonials"><span></span><span></span></div>
+                <div class="ms-fab" data-preview-block="whatsappFloat">✆</div>
+                <div class="ms-empty" id="previewEmpty" hidden>La tienda está casi vacía. Activa algún bloque.</div>
+              </div>
+              <p class="section-preview-note"><span data-icon="eye"></span> Los cambios se aplican al instante y no borran contenido.</p>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ---------- WHATSAPP ---------- -->
+        <section class="ad-panel" data-panel="whatsapp" hidden>
+          <div class="panel-intro">
+            <div>
+              <p class="panel-kicker">Función 04</p>
+              <h2>Botón de compra por WhatsApp</h2>
+              <p>Configura el número que recibe los pedidos y personaliza el mensaje que se envía con cada perfume.</p>
+            </div>
+            <span class="panel-badge panel-badge-wa"><span data-icon="whatsapp"></span> Pedidos directos</span>
+          </div>
+
+          <div class="ad-grid-2 ad-grid-wa">
+            <div class="ad-card">
+              <div class="ad-card-head">
+                <div>
+                  <h3>Número y mensaje</h3>
+                  <p>El comprador abrirá WhatsApp con todo listo para enviar.</p>
+                </div>
+              </div>
+              <label class="field">
+                <span class="field-label">Número de WhatsApp <span class="field-required">obligatorio</span></span>
+                <span class="phone-input">
+                  <span class="phone-prefix">+</span>
+                  <input type="tel" data-bind="whatsapp.phone" id="waPhone" maxlength="20" placeholder="58 414 000 0000" inputmode="tel">
+                </span>
+                <span class="field-hint">El prefijo +58 ya está puesto. Escribe el resto del número sin espacios ni guiones.</span>
+              </label>
+              <label class="field">
+                <span class="field-label">Texto del botón</span>
+                <input type="text" data-bind="whatsapp.buttonLabel" maxlength="40" placeholder="Pedir por WhatsApp">
+              </label>
+              <label class="field">
+                <span class="field-label">Mensaje prellenado</span>
+                <textarea id="waMessage" data-bind="whatsapp.message" rows="6" maxlength="600"></textarea>
+                <span class="field-hint">Usa las etiquetas para insertar datos automáticos del producto.</span>
+              </label>
+              <div class="placeholder-row" id="placeholderRow">
+                <button class="placeholder-chip" type="button" data-placeholder="{producto}">{producto}</button>
+                <button class="placeholder-chip" type="button" data-placeholder="{marca}">{marca}</button>
+                <button class="placeholder-chip" type="button" data-placeholder="{precio}">{precio}</button>
+                <button class="placeholder-chip" type="button" data-placeholder="{cantidad}">{cantidad}</button>
+                <button class="placeholder-chip" type="button" data-placeholder="{tienda}">{tienda}</button>
+              </div>
+            </div>
+
+            <div class="ad-card wa-preview-card">
+              <div class="ad-card-head">
+                <div>
+                  <h3>Vista previa del mensaje</h3>
+                  <p>Un cliente pulsa “Pedir” y recibe esto.</p>
+                </div>
+              </div>
+              <div class="wa-phone">
+                <div class="wa-phone-head">
+                  <span class="wa-avatar"><span data-icon="whatsapp"></span></span>
+                  <div>
+                    <strong id="waPreviewName">SAAN</strong>
+                    <span>en línea</span>
+                  </div>
+                </div>
+                <div class="wa-chat" id="waChatPreview"></div>
+                <div class="wa-input"><span>Escribe un mensaje</span><span class="wa-send">➤</span></div>
+              </div>
+              <button class="btn-ad btn-ad-wa btn-ad-block" type="button" id="waTestBtn"><span data-icon="whatsapp"></span> Probar enlace de WhatsApp</button>
+              <p class="hint hint-center">Se abrirá WhatsApp Web con el mensaje de prueba.</p>
+            </div>
+
+            <div class="ad-card ad-card-full">
+              <div class="ad-card-head">
+                <div>
+                  <h3>Datos de contacto</h3>
+                  <p>Se muestran en el pie de página de la tienda.</p>
+                </div>
+              </div>
+              <div class="ad-grid-2 ad-grid-tight">
+                <label class="field">
+                  <span class="field-label">Correo electrónico</span>
+                  <input type="email" data-bind="contact.email" maxlength="80" placeholder="contacto@tutienda.com">
+                </label>
+                <label class="field">
+                  <span class="field-label">Instagram</span>
+                  <input type="text" data-bind="contact.instagram" maxlength="50" placeholder="@tutienda">
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- INVENTARIO ---------- -->
+        <section class="ad-panel" data-panel="inventory" hidden>
+          <div class="panel-intro">
+            <div>
+              <p class="panel-kicker">Control de mercancía</p>
+              <h2>Inventario</h2>
+              <p>Consulta tus unidades disponibles, registra entradas y salidas, y mantén el stock sincronizado con la tienda.</p>
+            </div>
+            <div class="panel-intro-actions">
+              <button class="btn-ad btn-ad-primary btn-ad-cta" type="button" id="invAddProductBtn"><span data-icon="plus"></span> Agregar nuevo perfume</button>
+              <button class="btn-ad btn-ad-ghost" type="button" id="invNewBtn"><span data-icon="box"></span> Registrar movimiento</button>
+            </div>
+          </div>
+
+          <div class="inventory-summary">
+            <div class="inv-stat">
+              <span class="inv-stat-ico is-total"><span data-icon="box"></span></span>
+              <div><span>Unidades en stock</span><strong id="invTotalUnits">0</strong><small>Suma de todo el catálogo</small></div>
+            </div>
+            <div class="inv-stat">
+              <span class="inv-stat-ico is-low"><span data-icon="eye"></span></span>
+              <div><span>Bajo stock</span><strong id="invLowCount">0</strong><small>Productos con menos de 3 unidades</small></div>
+            </div>
+            <div class="inv-stat">
+              <span class="inv-stat-ico is-out"><span data-icon="close"></span></span>
+              <div><span>Agotados</span><strong id="invOutCount">0</strong><small>Productos sin unidades</small></div>
+            </div>
+          </div>
+
+          <div class="inventory-layout">
+            <div class="ad-card ad-card-table inventory-card">
+              <div class="ad-card-head">
+                <div>
+                  <h3>Control de mercancía</h3>
+                  <p>Cada movimiento actualiza el stock de la tienda al instante.</p>
+                </div>
+              </div>
+              <div class="table-head inventory-head">
+                <span>Perfume</span>
+                <span>Stock</span>
+                <span>Estado</span>
+                <span>Acciones</span>
+              </div>
+              <div class="inventory-list" id="inventoryList"></div>
+              <div class="admin-empty" id="inventoryEmpty" hidden>
+                <span data-icon="box"></span>
+                <h3>No hay perfumes en el inventario</h3>
+                <p>Añade un perfume desde la sección Perfumes para comenzar.</p>
+              </div>
+            </div>
+
+            <div class="ad-card inventory-history-card">
+              <div class="ad-card-head">
+                <div>
+                  <h3>Movimientos recientes</h3>
+                  <p>Entradas y salidas registradas en este navegador.</p>
+                </div>
+              </div>
+              <div class="inventory-history" id="inventoryHistory"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- RESPALDO ---------- -->
+        <section class="ad-panel" data-panel="backup" hidden>
+          <div class="panel-intro">
+            <div>
+              <p class="panel-kicker">Función 05</p>
+              <h2>Guardado y respaldo</h2>
+              <p>Exporta toda la configuración a un archivo JSON y restáurala en otra computadora en segundos.</p>
+            </div>
+            <span class="panel-badge"><span data-icon="shield"></span> Datos locales</span>
+          </div>
+
+          <div class="ad-grid-2">
+            <div class="ad-card backup-card">
+              <span class="backup-ico"><span data-icon="download"></span></span>
+              <h3>Exportar configuración</h3>
+              <p>Descarga un respaldo completo con tu marca, perfumes, secciones y ajustes de WhatsApp.</p>
+              <button class="btn-ad btn-ad-primary" type="button" id="exportBtn"><span data-icon="download"></span> Descargar JSON</button>
+              <p class="hint" id="exportMeta">Incluye imágenes y productos.</p>
+            </div>
+
+            <div class="ad-card backup-card">
+              <span class="backup-ico"><span data-icon="upload"></span></span>
+              <h3>Importar configuración</h3>
+              <p>Restaura un respaldo exportado desde esta tienda. Se reemplazará la configuración actual.</p>
+              <label class="btn-ad btn-ad-ghost" for="importInput"><span data-icon="upload"></span> Seleccionar archivo JSON</label>
+              <input type="file" id="importInput" accept="application/json,.json" hidden>
+              <p class="hint" id="importMeta">El archivo debe haber sido creado por este panel.</p>
+            </div>
+
+            <div class="ad-card">
+              <div class="ad-card-head">
+                <div>
+                  <h3>Estado del guardado</h3>
+                  <p>La tienda guarda automáticamente en el navegador.</p>
+                </div>
+              </div>
+              <div class="stat-list">
+                <div class="stat-row"><span>Último guardado</span><strong id="statSaved">—</strong></div>
+                <div class="stat-row"><span>Perfumes en catálogo</span><strong id="statProducts">0</strong></div>
+                <div class="stat-row"><span>Espacio usado</span><strong id="statStorage">0 KB</strong></div>
+                <div class="stat-row"><span>Clave de almacenamiento</span><code>saan_config_v2</code></div>
+              </div>
+              <div class="storage-bar"><span id="storageFill"></span></div>
+              <p class="hint">Los datos viven en este navegador. Si borras los datos del sitio, desaparecerán: descarga un respaldo con frecuencia.</p>
+            </div>
+
+            <div class="ad-card">
+              <div class="ad-card-head">
+                <div>
+                  <h3>Seguridad del panel</h3>
+                  <p>Autenticación gestionada por Firebase.</p>
+                </div>
+              </div>
+              <div class="firebase-auth-status">
+                <span class="fas-icon" data-icon="shield"></span>
+                <div>
+                  <strong>Sesión activa</strong>
+                  <span id="adminUserEmail">—</span>
+                  <p>La contraseña se administra desde Firebase Console → Authentication. Cierra sesión con el botón del menú.</p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </div>
+
+      <footer class="ad-footer">
+        <span>SAAN Admin · Hecho para editar sin código</span>
+        <span id="adFooterVersion">v2.4</span>
+      </footer>
+    </div>
+  </div>
+
+  <div class="ad-modal-root" id="adModalRoot"></div>
+  <div class="ad-toast-wrap" id="adToastWrap" aria-live="polite"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/firebase.js"></script>
+  <script src="js/firestore.js"></script>
+  <script src="js/data.js" defer></script>
+  <script src="js/admin.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0A0A0A">
+  <meta name="description" content="SAAN · Perfumes 100% originales árabes y de diseñador con envío gratis a toda Venezuela.">
+  <title>SAAN · Perfumería 100% original</title>
+  <link rel="icon" type="image/webp" href="assets/img/logo.webp">
+  <link rel="preload" href="assets/fonts/montserrat-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <div class="topbar" id="topbar">
+    <div class="announcement" id="announcement" role="region" aria-label="Anuncio"></div>
+    <header class="site-header" id="siteHeader">
+      <div class="header-inner">
+        <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Abrir menú" aria-expanded="false">
+          <span data-icon="menu"></span>
+        </button>
+        <a class="brand" href="#inicio" id="brandHome" aria-label="Ir al inicio">
+          <span id="brandLogoWrap"></span>
+        </a>
+        <nav class="main-nav" id="mainNav" aria-label="Navegación principal"></nav>
+        <div class="header-actions">
+          <button class="icon-btn" id="searchBtn" type="button" aria-label="Buscar perfumes">
+            <span data-icon="search"></span>
+          </button>
+          <button class="icon-btn header-fav" id="favoritesBtn" type="button" aria-label="Favoritos">
+            <span data-icon="heart"></span>
+            <span class="count-bubble" id="favCount" hidden>0</span>
+          </button>
+          <button class="icon-btn" id="cartBtn" type="button" aria-label="Carrito">
+            <span data-icon="bag"></span>
+            <span class="count-bubble" id="cartCount" hidden>0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+  </div>
+
+  <div class="mobile-menu" id="mobileMenu" hidden>
+    <div class="mobile-menu-panel">
+      <div class="mobile-menu-head">
+        <span class="mobile-menu-title">Menú</span>
+        <button class="icon-btn" id="mobileClose" type="button" aria-label="Cerrar menú"><span data-icon="close"></span></button>
+      </div>
+      <nav class="mobile-nav" id="mobileNav" aria-label="Menú móvil"></nav>
+      <div class="mobile-menu-foot" id="mobileMenuFoot"></div>
+    </div>
+  </div>
+
+  <main id="contenido">
+    <section class="hero is-plain" id="inicio" aria-labelledby="heroTitle">
+      <div class="hero-media" aria-hidden="true" hidden>
+        <picture>
+          <source media="(min-width: 768px)" srcset="">
+          <img id="heroImage" alt="" hidden>
+        </picture>
+      </div>
+      <div class="hero-shade" aria-hidden="true" hidden></div>
+      <div class="container hero-content">
+        <p class="eyebrow hero-eyebrow" id="heroKicker"></p>
+        <h1 class="hero-title" id="heroTitle"></h1>
+        <p class="hero-subtitle" id="heroSubtitle"></p>
+        <div class="hero-actions">
+          <button class="btn btn-light" id="heroSearchBtn" type="button">Encuentra el tuyo <span data-icon="arrow"></span></button>
+          <button class="btn btn-ghost" id="heroBestBtn" type="button">Más vendidos</button>
+        </div>
+        <ul class="hero-trust" aria-label="Beneficios de compra">
+          <li><span data-icon="shield"></span> 100% originales</li>
+          <li><span data-icon="truck"></span> Envío gratis con guía</li>
+          <li><span data-icon="card"></span> Pago Móvil o Binance</li>
+        </ul>
+      </div>
+    </section>
+
+    <div class="search-strip" id="searchStrip">
+      <div class="container">
+        <form class="search-bar" id="searchBar" role="search">
+          <button type="submit" class="search-bar-icon" aria-label="Buscar"><span data-icon="search"></span></button>
+          <input type="search" id="searchInput" placeholder="Busca tu fragancia, marca o nota..." autocomplete="off" aria-label="Buscar fragancia">
+          <button type="submit" class="search-bar-go" aria-label="Abrir búsqueda"><span data-icon="arrow"></span></button>
+        </form>
+      </div>
+    </div>
+
+    <section class="section section-categories" id="categorias" aria-labelledby="categoriesTitle">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Explora tu estilo</p>
+            <h2 class="section-title" id="categoriesTitle">Explora por categoría</h2>
+          </div>
+          <button class="link-all" id="allCategoriesBtn" type="button">Ver todo <span data-icon="arrow"></span></button>
+        </div>
+        <div class="category-grid" id="categoryGrid"></div>
+      </div>
+    </section>
+
+    <section class="section section-scent" id="scentAI" aria-labelledby="scentTitle" hidden>
+      <div class="container">
+        <div class="scent-shell reveal">
+          <div class="scent-aurora" aria-hidden="true"></div>
+          <div class="scent-head">
+            <div class="scent-head-copy">
+              <p class="scent-eyebrow">Scent AI <span class="scent-beta">Beta</span></p>
+              <h2 class="scent-title" id="scentTitle">Tu perfume ideal,<br><em>calculado para ti.</em></h2>
+              <p class="scent-lede">Cruza tus preferencias con nuestro catálogo y recibe tres fragancias afines a tu estilo. Sin pruebas a ciegas.</p>
+            </div>
+            <div class="scent-orb" aria-hidden="true">
+              <span class="scent-orb-core">AI</span>
+              <span class="scent-orb-ring"></span>
+              <span class="scent-orb-ring is-two"></span>
+              <span class="scent-orb-dot"></span>
+            </div>
+          </div>
+
+          <div class="scent-steps">
+            <div class="scent-step">
+              <div class="scent-step-head">
+                <span class="scent-step-num">01</span>
+                <div><h3>Aroma</h3><p>La familia que te atrae.</p></div>
+              </div>
+              <div class="scent-options" id="scent-aroma" role="group" aria-label="Preferencia de aroma"></div>
+            </div>
+            <div class="scent-step">
+              <div class="scent-step-head">
+                <span class="scent-step-num">02</span>
+                <div><h3>Ocasión</h3><p>Cuándo lo vas a usar.</p></div>
+              </div>
+              <div class="scent-options" id="scent-occasion" role="group" aria-label="Ocasión de uso"></div>
+            </div>
+            <div class="scent-step">
+              <div class="scent-step-head">
+                <span class="scent-step-num">03</span>
+                <div><h3>Proyección</h3><p>Cuánto quieres que se note.</p></div>
+              </div>
+              <div class="scent-options" id="scent-projection" role="group" aria-label="Nivel de proyección"></div>
+            </div>
+          </div>
+
+          <div class="scent-console">
+            <div class="scent-status-row">
+              <span class="scent-pulse" aria-hidden="true"></span>
+              <p id="scentStatus" aria-live="polite">Paso 0 de 3 · elige aroma, ocasión y proyección.</p>
+            </div>
+            <button class="scent-run" id="scentRun" type="button" disabled>Completa tu perfil</button>
+          </div>
+
+          <div class="scent-results" id="scentResults" hidden>
+            <div class="scent-results-head">
+              <div>
+                <span class="scent-results-eyebrow">Recomendación personalizada</span>
+                <h3>Tu match ideal</h3>
+              </div>
+              <button class="scent-reset" id="scentReset" type="button">Probar otra combinación</button>
+            </div>
+            <div class="scent-results-grid" id="scentResultsGrid"></div>
+            <div class="scent-results-foot">
+              <p>Scent AI es una guía de afinidad. La mejor prueba siempre es sentirla en tu piel.</p>
+              <button class="scent-advisor-link" type="button" data-scent-advisor>Asesoría por WhatsApp <span data-icon="arrow"></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="offer-banner" id="offerBanner" aria-labelledby="offerTitle">
+      <div class="container offer-inner">
+        <div class="offer-copy">
+          <p class="eyebrow">Oferta de bienvenida</p>
+          <h2 id="offerTitle">10% de descuento en tu primera compra</h2>
+          <p id="offerText"></p>
+        </div>
+        <div class="offer-action">
+          <span class="coupon" id="offerCoupon">SAAN10</span>
+          <button class="btn btn-light" id="offerBtn" type="button">Aprovechar oferta <span data-icon="whatsapp"></span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-products" id="perfumes" aria-labelledby="productsTitle">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Selección de la casa</p>
+            <h2 class="section-title" id="productsTitle">Más vendidos</h2>
+            <p class="section-sub" id="productsSub">Los que más se llevan nuestros clientes.</p>
+          </div>
+          <button class="link-all" id="showAllBtn" type="button">Ver todo <span data-icon="arrow"></span></button>
+        </div>
+        <div class="filter-chips" id="filterChips" role="tablist" aria-label="Filtrar por categoría"></div>
+        <div class="product-grid" id="productGrid"></div>
+        <div class="empty-state" id="productsEmpty" hidden>
+          <p id="productsEmptyText">No encontramos perfumes con ese filtro.</p>
+          <button class="btn btn-dark" id="clearFilterBtn" type="button">Ver todos</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-selections" id="selecciones" aria-labelledby="selectionsTitle">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Curada para ti</p>
+            <h2 class="section-title" id="selectionsTitle">Selecciones <span class="title-mark">SAAN</span></h2>
+            <p class="section-sub">Una fragancia para cada estilo.</p>
+          </div>
+          <button class="link-all" id="selectionsAllBtn" type="button">Ver todo <span data-icon="arrow"></span></button>
+        </div>
+        <div class="tabs" id="selectionTabs" role="tablist" aria-label="Selecciones"></div>
+        <div class="product-grid product-grid-compact" id="selectionGrid"></div>
+      </div>
+    </section>
+
+    <section class="section section-notes" id="notas" aria-labelledby="notesTitle">
+      <div class="container">
+        <div class="section-head centered">
+          <div>
+            <p class="eyebrow">El viaje del aroma</p>
+            <h2 class="section-title" id="notesTitle">Cómo se despliega una fragancia</h2>
+            <p class="section-sub">Todo perfume se revela en tres etapas. Esto es lo que hueles, y cuándo.</p>
+          </div>
+        </div>
+        <div class="phase-grid">
+          <article class="phase-card">
+            <span class="phase-time">0 – 30 MIN</span>
+            <h3>Notas de salida</h3>
+            <p>Lo primero que hueles: cítricos, especias ligeras o notas verdes. Se van rápido y dan paso al corazón.</p>
+            <span class="phase-number">01</span>
+          </article>
+          <article class="phase-card">
+            <span class="phase-time">30 MIN – 3 H</span>
+            <h3>Notas de corazón</h3>
+            <p>El carácter principal del perfume: floral, especiado o frutal. Es el aroma que la gente recuerda.</p>
+            <span class="phase-number">02</span>
+          </article>
+          <article class="phase-card">
+            <span class="phase-time">3 H EN ADELANTE</span>
+            <h3>Notas de fondo</h3>
+            <p>La capa más profunda y duradera: maderas, ámbar o almizcle. Es lo que hace que tu perfume se quede por horas.</p>
+            <span class="phase-number">03</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-testimonials" id="testimonios" aria-labelledby="testimonialsTitle">
+      <div class="container">
+        <div class="section-head centered">
+          <div>
+            <p class="eyebrow">Ellos ya lo viven</p>
+            <h2 class="section-title" id="testimonialsTitle">Lo que dicen nuestros clientes</h2>
+            <p class="section-sub">Opiniones reales de clientes, revisadas y aprobadas por SAAN.</p>
+          </div>
+        </div>
+        <div class="testimonial-grid" id="testimonialGrid"></div>
+        <div class="review-empty" id="reviewEmpty" hidden>
+          <p>Aún no hay reseñas publicadas.</p>
+          <span>Sé la primera persona en compartir tu experiencia con SAAN.</span>
+        </div>
+        <div class="reviews-actions">
+          <button class="btn btn-dark" id="writeReviewBtn" type="button">Escribir opinión <span data-icon="star"></span></button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer" id="siteFooter">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <div class="footer-logo" id="footerLogo"></div>
+          <p id="footerText"></p>
+          <div class="footer-socials" id="footerSocials"></div>
+        </div>
+        <div class="footer-cols" id="footerCols"></div>
+      </div>
+      <div class="footer-bottom">
+        <p id="copyright"></p>
+        <p class="footer-announce" id="footerAnnounce"></p>
+      </div>
+    </div>
+  </footer>
+
+  <button class="wa-float" id="waFloat" type="button" aria-label="Pedir por WhatsApp">
+    <span data-icon="whatsapp"></span>
+    <span class="wa-float-text">¿Te ayudo a elegir?</span>
+  </button>
+
+  <div id="modalRoot"></div>
+  <div id="drawerRoot"></div>
+  <div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/firebase.js"></script>
+  <script src="js/firestore.js"></script>
+  <script src="js/data.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

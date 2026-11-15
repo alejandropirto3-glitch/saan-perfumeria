@@ -1,0 +1,413 @@
+========================================================
+  SAAN · Tienda de perfumes + Panel de administración
+========================================================
+
+Esta carpeta contiene una tienda de perfumes completa hecha con
+HTML, CSS y JavaScript puro. No necesita internet, ni instalar
+programas, ni un servidor especial para funcionar.
+
+ARCHIVOS PRINCIPALES
+--------------------
+index.html      → La tienda que ve el cliente.
+admin.html      → El panel secreto para administrar la tienda.
+LEEME.txt       → Este archivo de ayuda.
+css/            → Los estilos de la tienda y del panel.
+js/             → La lógica de la tienda y del panel.
+assets/         → Logo, fotos de perfumes, portada y tipografías.
+
+
+1. CÓMO ABRIR LA TIENDA
+-----------------------
+1) Abre esta carpeta en tu computadora.
+2) Haz doble clic en el archivo "index.html".
+3) Se abrirá en tu navegador (Chrome, Edge, Firefox, etc.).
+4) Listo. Puedes navegar, buscar perfumes, guardar favoritos y
+   pedir por WhatsApp.
+
+CONSEJO: para que todo funcione mejor, puedes abrirla con Google
+Chrome o Microsoft Edge. No necesitas conexión a internet para
+ver la tienda, aunque sí la necesitas para que se abra WhatsApp.
+
+
+2. CÓMO ENTRAR AL PANEL DE ADMINISTRACIÓN
+-----------------------------------------
+El panel es secreto. Tienes tres formas de entrar:
+
+  A) Abre directamente el archivo "admin.html" con doble clic.
+
+  B) Desde la tienda, pulsa la combinación de teclas:
+         Ctrl + Shift + A
+     (En Mac: Cmd + Shift + A)
+
+  C) Desde la tienda, haz clic 7 veces seguidas sobre el logo
+     de SAAN (arriba).
+
+El acceso al panel está protegido por Firebase Authentication.
+Para poder entrar:
+
+1) Abre "js/firebase-config.js" y pega las credenciales reales
+   de tu proyecto de Firebase.
+2) En Firebase Console → Authentication, activa el método
+   "Correo electrónico / contraseña" y crea tu cuenta de admin.
+3) Asigna el custom claim "admin" a tu usuario. Si no lo tienes,
+   crea una Cloud Function con el Admin SDK:
+
+     exports.setAdmin = functions.https.onCall((data, context) => {
+       return admin.auth().setCustomUserClaims(context.auth.uid, { admin: true });
+     });
+
+4) Entra en admin.html con tu correo y contraseña.
+
+La contraseña ya no se guarda en el código ni en el respaldo JSON:
+se administra desde Firebase Console → Authentication.
+
+Puedes salir con el botón "Cerrar sesión" del menú izquierdo.
+
+
+3. QUÉ PUEDES HACER EN EL PANEL
+-------------------------------
+El panel tiene 8 secciones:
+
+① IDENTIDAD Y MARCA
+   - Cambiar el nombre de la tienda.
+   - Subir un logo desde tu dispositivo.
+   - Eliminar el logo con el botón "Eliminar logo". Al hacerlo,
+     el encabezado y la vista previa muestran únicamente el
+     nombre de la marca.
+   - Cambiar la imagen de portada o eliminarla con el botón
+     "Eliminar portada" para volver al fondo limpio sin foto.
+   - Editar el título y el subtítulo de la portada.
+   - Editar el texto de la barra de anuncio.
+   - Personalizar todos los colores de la tienda:
+        · Color de marca (barra superior, botones y footer).
+        · Fondo general, con modos Claro, Crema u Oscuro.
+        · Fondo de las tarjetas de productos y reseñas.
+        · Color de los textos y títulos.
+        · Acento secundario para precios, etiquetas y detalles.
+     Cada color tiene su selector visual y su campo de código HEX.
+   - Elegir entre 3 estilos de tipografía:
+        · Elegante (serif clásica).
+        · Moderna (sans-serif).
+        · Minimalista (limpia y neutra).
+   - Elegir el estilo de bordes de botones y tarjetas:
+        · Cuadrados, ligeramente redondeados o tipo píldora.
+   - Ver una vista previa en vivo con una tarjeta de producto,
+     precios, etiquetas, tipografía y bordes antes de guardar.
+
+   El nombre de la tienda se actualiza al instante en la barra
+   superior, el pie de página y los mensajes automáticos de
+   WhatsApp. No hace falta recargar la tienda.
+
+   MEDIDAS DE IMÁGENES (muy importante):
+   - Banner principal de portada: 1920 x 1080 píxeles
+     (horizontal 16:9).
+   - Banner de destacados / 3 perfumes: 1200 x 800 píxeles.
+   - Fotos de productos (perfumes): 1000 x 1000 píxeles
+     (cuadrada 1:1, con fondo limpio).
+   - Logo: PNG o WEBP con fondo transparente
+     (recomendado 800 x 400 píxeles).
+
+② PERFUMES
+   - Pulsa el botón "+ Agregar nuevo perfume".
+   - Completa el formulario: nombre, marca, precio, tipo de
+     fragancia (Árabes o Diseñador), género/destino (Caballero,
+     Dama o Unisex), tipo de oferta (individual o set), cantidad
+     inicial en stock, foto y descripción o notas olfativas.
+     Todos esos campos son obligatorios.
+   - La categoría de la tienda se enlaza automáticamente:
+        Árabes + Dama          → Árabes Dama
+        Árabes + Caballero     → Árabes Caballero
+        Diseñador + Dama       → Diseñador Dama
+        Diseñador + Caballero  → Diseñador Caballero
+        Género Unisex          → Unisex
+        Sets o Bundles         → Sets
+     El contador de "Explora por categoría" se actualiza al guardar.
+   - La cantidad inicial genera una entrada automática en el
+     historial de Inventario.
+   - Al guardar, el perfume aparece al instante en la lista del
+     panel, en Inventario con su stock inicial y en la tienda
+     principal para los clientes.
+
+   La tienda se entrega sin productos de prueba: el catálogo
+   comienza en cero para que agregues tu mercancía real.
+   - Editar cualquier perfume existente.
+   - Eliminar perfumes con el botón de la papelera.
+   - Indicar la "Cantidad disponible (Stock)" de cada perfume.
+     Si llega a 0, el perfume sigue visible en la tienda con la
+     etiqueta "Agotado" y el botón de compra desactivado.
+   - Buscar y filtrar por stock.
+
+   La foto ideal de cada perfume mide 1000 x 1000 píxeles.
+   Usa una imagen cuadrada, bien iluminada y con fondo limpio.
+   Puedes subirla desde tu dispositivo o pegar un enlace directo
+   con el campo "Pegar enlace de imagen (URL)" y el botón
+   "Usar URL". La vista previa se actualiza al instante y el
+   enlace se guarda en el producto y en el respaldo JSON.
+
+③ INVENTARIO
+   - Ver un resumen rápido: unidades totales, productos con bajo
+     stock (menos de 3 unidades) y productos agotados.
+   - Consultar la tabla de mercancía con cada perfume y su stock.
+   - Usar "+ Agregar nuevo perfume" desde esta sección si estás
+     revisando el inventario.
+   - Usar los botones "+ Entrada" y "- Salida" para registrar
+     unidades. También puedes usar "Registrar movimiento" para
+     elegir perfume, tipo, cantidad, fecha y una nota opcional.
+   - Las entradas suman y las salidas restan automáticamente del
+     stock del perfume en toda la tienda.
+   - Ver el historial reciente de entradas y salidas.
+
+④ RESEÑAS
+   - Los clientes pueden enviar su opinión desde la tienda con
+     el botón "Escribir opinión": nombre, ciudad, estrellas y
+     comentario.
+   - Todas las reseñas llegan como pendientes y no se publican
+     hasta que las apruebes.
+   - En "Moderación de reseñas" puedes aprobar/publicar o
+     eliminar cada opinión.
+   - Solo las reseñas aprobadas aparecen en "Lo que dicen
+     nuestros clientes".
+
+⑤ CATEGORÍAS
+   - Personalizar la imagen de fondo de cada tarjeta de
+     "Explora por categoría": Caballero, Dama, Mujer, Hombre,
+     Unisex y Sets.
+   - Puedes subir una imagen o pegar una URL.
+   - Medida sugerida: 800 × 1000 px (vertical 4:5) para evitar
+     deformaciones.
+   - Si una categoría queda sin imagen, se muestra un fondo
+     limpio con los colores de la tienda.
+
+⑥ SECCIONES
+   - Encender o apagar con interruptores:
+     barra de anuncio, buscador, categorías, Scent AI,
+     banner de ofertas, más vendidos, selecciones, notas,
+     reseñas, botón flotante de WhatsApp, botones de compra
+     y favoritos.
+   - Ver una vista previa en vivo dentro del panel: al apagar
+     un interruptor, el bloque desaparece al instante de la
+     miniatura para que sepas exactamente qué cambia.
+   - Ocultar una sección no borra su contenido.
+
+⑦ WHATSAPP
+   - Configurar el número de teléfono de la tienda.
+     El campo inicia con el prefijo 58 y el resto vacío.
+     Escribe el número completo sin espacios ni guiones.
+     Ejemplo: 584145062590.
+   - Cambiar el mensaje que se envía al cliente.
+   - Usar etiquetas automáticas:
+        {producto}  → nombre del perfume
+        {marca}     → marca
+        {precio}    → precio
+        {cantidad}  → cantidad
+        {tienda}    → nombre de la tienda
+   - Probar el enlace antes de publicar.
+   - Editar el correo y el Instagram del pie de página.
+
+⑧ RESPALDO
+   - Descargar toda la configuración en un archivo JSON.
+   - Importar un archivo JSON para restaurar la tienda.
+   - Ver cuánto espacio estás usando.
+   - Ver el estado de la sesión de Firebase y tu correo de admin.
+   - La configuración se guarda bajo la clave saan_config_v2.
+
+
+4. SCENT AI (RECOMENDADOR)
+--------------------------
+Scent AI es el recomendador inteligente de la tienda. Aparece
+como un bloque con la etiqueta BETA y toma automáticamente los
+colores de marca, texto y acento que elegiste en el panel.
+
+El cliente elige tres cosas:
+  - Aroma: dulce, fresco, floral, amaderado, oriental o frutal.
+  - Ocasión: día a día, noche, oficina, cita, evento o diario.
+  - Proyección: íntima, moderada o alta.
+
+Al completar el perfil, Scent AI cruza esas preferencias con tu
+catálogo y muestra los 3 perfumes con mayor afinidad, con un
+porcentaje de match y un botón para pedir directamente por
+WhatsApp.
+
+Puedes encender o apagar Scent AI desde el panel:
+  Secciones → "Scent AI · recomendador".
+
+
+5. GUARDADO AUTOMÁTICO
+----------------------
+Todos los cambios se guardan automáticamente en el navegador
+(tecnología llamada localStorage). Verás el aviso "Guardado a
+las..." arriba a la derecha del panel.
+
+Esto significa que:
+  - Puedes cerrar el navegador y al volver tus cambios siguen ahí.
+  - Los cambios NO se guardan en un servidor: se guardan en ese
+    navegador y en esa computadora.
+  - Si borras los datos de navegación, se pierde la configuración.
+  - Si abres la tienda en otro navegador, verás la tienda original.
+
+La tienda usa la clave interna "saan_config_v2". Si vienes de
+la versión anterior, tu configuración se migra automáticamente:
+se conservan tus perfumes, textos y ajustes, y el nombre antiguo
+se reemplaza por SAAN.
+
+Por eso es muy importante descargar un respaldo de vez en cuando.
+
+
+6. CÓMO PASAR LA TIENDA A LA COMPUTADORA DEL CLIENTE
+----------------------------------------------------
+Método recomendado (conserva todos los cambios):
+
+1) En tu computadora, entra al panel → pestaña "Respaldo".
+2) Pulsa "Descargar JSON". Se descargará un archivo llamado
+   parecido a: saan-config-2026-05-20.json
+3) Copia toda la carpeta de la tienda a la computadora del
+   cliente (puede ser en un pendrive, ZIP o carpeta compartida).
+4) En la computadora del cliente, abre "admin.html".
+5) Entra con tu correo y contraseña de Firebase.
+6) Ve a "Respaldo" → "Seleccionar archivo JSON".
+7) Elige el archivo que descargaste y confirma la importación.
+8) Abre "index.html" y verifica que todo se vea bien.
+
+También puedes copiar el archivo JSON y dárselo al cliente para
+que lo importe él mismo cuando quiera.
+
+NOTA: Si en el futuro subes la tienda a un hosting (por ejemplo,
+Netlify, Vercel o un dominio propio), la configuración guardada en
+tu computadora no se copia sola. Descarga el JSON antes e
+impórtalo una vez en el nuevo dominio.
+
+
+7. CONSEJOS PARA LAS FOTOS
+--------------------------
+- Banner principal de portada: 1920 x 1080 px (16:9 horizontal).
+- Banner de destacados / 3 perfumes: 1200 x 800 px.
+- Fotos de los perfumes: 1000 x 1000 px (1:1, fondo limpio).
+- Logo: PNG o WEBP con fondo transparente (800 x 400 px).
+- Usa fotos de buena calidad, idealmente con fondo claro y el
+  perfume centrado.
+- El panel reduce y comprime las imágenes automáticamente para
+  que no ocupen demasiado.
+- Evita subir fotos de más de 5 MB. Mientras más pesadas sean,
+  más rápido se llena el espacio del navegador (unos 5 MB).
+
+
+8. PREGUNTAS FRECUENTES
+-----------------------
+¿Necesito internet para que la tienda funcione?
+  No. Solo necesitas internet para abrir WhatsApp y para cargar
+  la página si algún día la publicas en un hosting.
+
+¿Los pedidos se guardan en algún lado?
+  No. El botón "Pedir" abre WhatsApp con el mensaje del producto.
+  El pedido se cierra directamente en la conversación de WhatsApp.
+  No hay base de datos ni pasarela de pago.
+
+¿Puedo cambiar la contraseña?
+  Sí. Firebase Console → Authentication → elige tu usuario y
+  pulsa "Cambiar contraseña". No se cambia desde el panel.
+
+¿Cómo pongo la tienda en modo oscuro?
+  Panel → Identidad y marca → Personalización visual →
+  Modo de fondo → Oscuro. También puedes elegir Crema o Claro.
+  Después ajusta el acento y la tipografía a tu gusto.
+
+¿Cómo actualizo el stock de un perfume?
+  Puedes editar la cantidad desde Perfumes o usar la pestaña
+  Inventario: "+ Entrada" suma unidades y "- Salida" las resta.
+  Cada movimiento queda registrado con fecha y nota opcional.
+
+¿Qué pasa cuando un perfume llega a 0?
+  Sigue visible en la tienda con la etiqueta "Agotado" y el botón
+  de compra desactivado. Vuelve a aparecer disponible cuando
+  registres una entrada de stock desde Inventario.
+
+¿Cómo se publican las reseñas?
+  El cliente envía su opinión desde la tienda y queda pendiente.
+  Entra en Reseñas y pulsa "Aprobar / Publicar" para mostrarla.
+  Si pulsas "Eliminar", se borra definitivamente.
+
+¿Qué número de WhatsApp debo escribir?
+  El campo ya trae el prefijo 58. Escribe el resto del número
+  completo, sin espacios ni guiones. Ejemplo: 584145062590.
+
+¿Olvidé la contraseña?
+  Usa el enlace "¿Olvidaste tu contraseña?" de Firebase Authentication,
+  o cambia la contraseña desde Firebase Console. La contraseña ya
+  no está guardada en el código ni en el respaldo JSON.
+
+¿Por qué no veo mis cambios en la tienda?
+  Actualiza la página (F5). Si abriste la tienda y el panel en
+  pestañas distintas, la tienda se actualiza automáticamente
+  cuando guardas. El nombre de la tienda se actualiza al instante
+  mientras escribes.
+
+¿Puedo añadir más de una foto por perfume?
+  Esta versión usa una foto por perfume. Puedes cambiar la foto
+  cuando quieras desde el panel.
+
+¿Cómo hago una copia de seguridad completa?
+  Panel → Respaldo → Descargar JSON. Guarda ese archivo en un
+  lugar seguro (Google Drive, pendrive, etc.).
+
+
+9. PERSONALIZACIÓN AVANZADA (OPCIONAL)
+--------------------------------------
+Si quieres cambiar algo que no está en el panel, puedes editar
+los archivos con un editor de texto. Los textos y colores
+principales están en el panel; los detalles de diseño están en
+css/styles.css y la lógica en js/app.js.
+
+No borres la carpeta "assets", porque contiene el logo, el
+placeholder y las tipografías de la tienda.
+
+CONEXIÓN CON FIREBASE (AUTH + FIRESTORE)
+"js/firebase-config.js" ya contiene las credenciales del proyecto
+saan-perfumeria. Verifica en Google Cloud / Firebase Console:
+
+1) Authentication → Sign-in method → Correo electrónico/contraseña
+   debe estar habilitado.
+2) APIs & Services → Library → habilita "Identity Toolkit API".
+3) APIs & Services → Credentials → tu API key → restricciones de
+   API: permite "Identity Toolkit API" y "Cloud Firestore API".
+4) Restricciones de aplicación: agrega tu dominio y, para pruebas,
+   http://localhost:4174/*
+5) Crea el usuario administrador y asígnale el custom claim
+   "admin": true. Incluí el script listo en "scripts/":
+
+     cd scripts
+     npm install
+     $env:GOOGLE_APPLICATION_CREDENTIALS="C:\ruta\service-account.json"
+     node set-admin-claim.js tu-correo@dominio.com
+
+   Para agregar otro administrador, crea su usuario en Firebase
+   Authentication y repite el comando con su correo.
+   Para retirarle el permiso: agrega --remove al final.
+   También puedes hacerlo con una Cloud Function usando el Admin SDK.
+   El JSON de la cuenta de servicio es privado: no lo subas a la web.
+6) Despliega las reglas con Firebase CLI:
+
+     firebase deploy --only firestore:rules
+
+   Las reglas permiten:
+   - Lectura pública de productos y configuración.
+   - Creación pública de reseñas con estado "pending".
+   - Escritura y moderación solo para el admin autenticado.
+7) Productos, reseñas y configuración se leen y escriben en
+   Firestore (getDocs + onSnapshot). El navegador guarda una copia
+   local como respaldo, pero la fuente es la nube: cualquier cambio
+   del panel se refleja al instante en todos los clientes.
+   La tienda pública (index.html) no lee productos ni reseñas desde
+   localStorage: consulta Firestore al cargar y se actualiza sola.
+   El carrito y los favoritos sí se guardan por dispositivo.
+   Si Firebase no está configurado, la tienda usa solo localStorage.
+
+Si el panel muestra "Firebase Authentication rechazó la API key",
+revisa los pasos 2 y 3: la key funciona para Firestore, pero debe
+tener permiso también para Identity Toolkit.
+
+
+========================================================
+  ¡Listo! Tu tienda SAAN está preparada para vender.
+  Recuerda: configura el WhatsApp, sube tus perfumes y descarga
+  un respaldo antes de entregarla.
+========================================================

@@ -200,6 +200,13 @@ El panel tiene 8 secciones:
      miniatura para que sepas exactamente qué cambia.
    - Ocultar una sección no borra su contenido.
 
+   Nota: la página de inicio incluye un banner fijo de "Servicio
+   de decants" ("Prueba, explora y enamórate de cada nota antes
+   de tu compra principal."). Su botón "Consultar disponibilidad"
+   abre WhatsApp con el mensaje predeterminado "Hola, quiero
+   solicitar la lista de decants disponibles", usando el número
+   configurado en la sección WhatsApp de abajo.
+
 ⑦ WHATSAPP
    - Configurar el número de teléfono de la tienda.
      El campo inicia con el prefijo 58 y el resto vacío.
@@ -231,6 +238,9 @@ colores de marca, texto y acento que elegiste en el panel.
 
 El cliente elige tres cosas:
   - Aroma: dulce, fresco, floral, amaderado, oriental o frutal.
+    Puede marcar más de una a la vez (por ejemplo "Fresco" y
+    "Dulce"); Scent AI busca fragancias que coincidan con
+    cualquiera de las familias seleccionadas.
   - Ocasión: día a día, noche, oficina, cita, evento o diario.
   - Proyección: íntima, moderada o alta.
 

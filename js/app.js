@@ -14,13 +14,13 @@
   let cart = E.loadJSON(E.CART_KEY, {});
   let favorites = E.loadJSON(E.FAV_KEY, []);
   let activeCategory = 'Todos';
-  let selectionCategory = 'Árabes Dama';
+  let selectionCategory = 'Todos';
   let modalProductId = null;
   let modalQty = 1;
   let logoClicks = 0;
   let logoTimer = null;
   let searchOverlayOpen = false;
-  let scentPrefs = { aroma: '', occasion: '', projection: '' };
+  let scentPrefs = { aroma: [], occasion: '', projection: '' };
   let reviewRating = 0;
 
   if (!cart || typeof cart !== 'object' || Array.isArray(cart)) cart = {};
@@ -264,7 +264,7 @@
           '<h3 class="card-name" data-open="' + esc(p.id) + '">' + esc(p.name) + '</h3>' +
           '<p class="card-meta">' + esc(p.description || '') + '</p>' +
           '<div class="card-bottom">' +
-            '<div class="card-price">' + price(p.price) + old + '<span class="card-price-note">' + (out ? 'Agotado · Sin stock' : esc(p.size || 'Envío gratis') + ' · Envío gratis') + '</span></div>' +
+            '<div class="card-price">' + price(p.price) + old + '<span class="card-price-note">' + (out ? 'Agotado · Sin stock' : esc(p.size)) + '</span></div>' +
             buy +
           '</div>' +
         '</div>' +
@@ -300,17 +300,21 @@
 
   /* ---------- Selecciones ---------- */
   function renderSelections() {
+    const inStockList = inStock();
     const cats = E.CATEGORIES.filter(function (c) {
-      return inStock().some(function (p) { return p.category === c.id; });
+      return inStockList.some(function (p) { return p.category === c.id; });
     });
-    if (!cats.some(function (c) { return c.id === selectionCategory; })) {
-      selectionCategory = cats.length ? cats[0].id : 'Árabes Dama';
-    }
-    $('#selectionTabs').innerHTML = cats.map(function (c) {
-      return '<button class="chip' + (selectionCategory === c.id ? ' is-active' : '') + '" type="button" role="tab" aria-selected="' + (selectionCategory === c.id) + '" data-selection="' + esc(c.id) + '">' + esc(c.id) + '</button>';
+    const valid = ['Todos'].concat(cats.map(function (c) { return c.id; }));
+    if (valid.indexOf(selectionCategory) === -1) selectionCategory = 'Todos';
+
+    const chips = [{ id: 'Todos', label: 'Todos' }].concat(cats.map(function (c) { return { id: c.id, label: c.id }; }));
+    $('#selectionTabs').innerHTML = chips.map(function (c) {
+      return '<button class="chip' + (selectionCategory === c.id ? ' is-active' : '') + '" type="button" role="tab" aria-selected="' + (selectionCategory === c.id) + '" data-selection="' + esc(c.id) + '">' + esc(c.label) + '</button>';
     }).join('');
 
-    const list = inStock().filter(function (p) { return p.category === selectionCategory; }).slice(0, 4);
+    const list = (selectionCategory === 'Todos'
+      ? inStockList
+      : inStockList.filter(function (p) { return p.category === selectionCategory; })).slice(0, 4);
     $('#selectionGrid').innerHTML = list.map(productCard).join('');
   }
 
@@ -368,18 +372,41 @@
     return item ? item.label : '';
   }
 
-  function scentScore(product, prefs) {
-    const text = normalizeText([product.name, product.brand, product.category, product.description].join(' '));
-    let score = 46;
-    ['aroma', 'occasion', 'projection'].forEach(function (group) {
-      const rule = (SCENT_RULES[group] || {})[prefs[group]];
+  function aromaLabelsOf(prefs) {
+    const selected = Array.isArray(prefs.aroma) ? prefs.aroma : (prefs.aroma ? [prefs.aroma] : []);
+    return selected.map(function (v) { return scentOptionLabel('aroma', v); }).filter(Boolean);
+  }
+
+  function aromaContribution(product, text, prefs) {
+    const selected = Array.isArray(prefs.aroma) ? prefs.aroma : (prefs.aroma ? [prefs.aroma] : []);
+    let best = 0;
+    selected.forEach(function (value) {
+      const rule = (SCENT_RULES.aroma || {})[value];
       if (!rule) return;
-      if (rule.categories.indexOf(product.category) !== -1) score += group === 'aroma' ? 22 : 14;
+      let s = 0;
+      if (rule.categories.indexOf(product.category) !== -1) s += 22;
       let hits = 0;
       rule.terms.forEach(function (term) {
         if (text.indexOf(normalizeText(term)) !== -1) hits += 1;
       });
-      score += Math.min(hits, 3) * (group === 'aroma' ? 7 : 5);
+      s += Math.min(hits, 3) * 7;
+      if (s > best) best = s;
+    });
+    return best;
+  }
+
+  function scentScore(product, prefs) {
+    const text = normalizeText([product.name, product.brand, product.category, product.description].join(' '));
+    let score = 46 + aromaContribution(product, text, prefs);
+    ['occasion', 'projection'].forEach(function (group) {
+      const rule = (SCENT_RULES[group] || {})[prefs[group]];
+      if (!rule) return;
+      if (rule.categories.indexOf(product.category) !== -1) score += 14;
+      let hits = 0;
+      rule.terms.forEach(function (term) {
+        if (text.indexOf(normalizeText(term)) !== -1) hits += 1;
+      });
+      score += Math.min(hits, 3) * 5;
     });
     if (product.featured) score += 3;
     if (product.badge) score += 1;
@@ -388,7 +415,8 @@
 
   function scentReason(product, prefs) {
     const first = String(product.description || '').split('.')[0].trim();
-    const profile = scentOptionLabel('aroma', prefs.aroma) + ' · ' +
+    const aromaText = aromaLabelsOf(prefs).join(' + ') || 'Aroma';
+    const profile = aromaText + ' · ' +
       scentOptionLabel('occasion', prefs.occasion) + ' · ' +
       scentOptionLabel('projection', prefs.projection);
     return (first ? first + '. ' : '') + 'Perfil: ' + profile + '.';
@@ -398,9 +426,12 @@
     Object.keys(SCENT_OPTIONS).forEach(function (group) {
       const el = $('#scent-' + group);
       if (!el) return;
+      const multi = group === 'aroma';
       el.innerHTML = SCENT_OPTIONS[group].map(function (o) {
-        const active = scentPrefs[group] === o.value;
-        return '<button class="scent-option' + (active ? ' is-active' : '') + '" type="button" data-scent-group="' + group + '" data-scent-value="' + o.value + '" aria-pressed="' + active + '">' +
+        const active = multi
+          ? scentPrefs.aroma.indexOf(o.value) !== -1
+          : scentPrefs[group] === o.value;
+        return '<button class="scent-option' + (active ? ' is-active' : '') + (multi ? ' scent-option--multi' : '') + '" type="button" data-scent-group="' + group + '" data-scent-value="' + o.value + '" aria-pressed="' + active + '">' +
           '<span class="scent-option-dot"></span>' +
           '<strong>' + esc(o.label) + '</strong>' +
           '<small>' + esc(o.desc) + '</small>' +
@@ -411,7 +442,9 @@
   }
 
   function updateScentStatus() {
-    const count = ['aroma', 'occasion', 'projection'].filter(function (k) { return !!scentPrefs[k]; }).length;
+    const count = ['aroma', 'occasion', 'projection'].filter(function (k) {
+      return k === 'aroma' ? scentPrefs.aroma.length > 0 : !!scentPrefs[k];
+    }).length;
     const status = $('#scentStatus');
     const run = $('#scentRun');
     if (status) {
@@ -426,7 +459,7 @@
   }
 
   function runScentMatch() {
-    if (!scentPrefs.aroma || !scentPrefs.occasion || !scentPrefs.projection) {
+    if (!scentPrefs.aroma.length || !scentPrefs.occasion || !scentPrefs.projection) {
       updateScentStatus();
       toast('Elige aroma, ocasión y proyección para activar Scent AI.', true);
       return;
@@ -474,7 +507,7 @@
   }
 
   function resetScentMatch() {
-    scentPrefs = { aroma: '', occasion: '', projection: '' };
+    scentPrefs = { aroma: [], occasion: '', projection: '' };
     const results = $('#scentResults');
     if (results) { results.hidden = true; results.classList.remove('is-visible'); }
     renderScentAI();
@@ -721,7 +754,7 @@
           '<div class="modal-body">' +
             '<span class="modal-brand">' + esc(p.brand) + '</span>' +
             '<h2 class="modal-title" id="modalTitle">' + esc(p.name) + '</h2>' +
-            '<span class="modal-stock' + (out ? ' is-out' : '') + '">' + (out ? 'Agotado' : qty + ' disponibles · Envío gratis') + '</span>' +
+            '<span class="modal-stock' + (out ? ' is-out' : '') + '">' + (out ? 'Agotado' : qty + (qty === 1 ? ' disponible' : ' disponibles')) + '</span>' +
             '<div class="modal-price">' + price(p.price) + old + '</div>' +
             '<p class="modal-desc">' + esc(p.description || '') + '</p>' +
             '<div class="modal-specs">' + specs + '</div>' +
@@ -1250,7 +1283,15 @@
       if (scentOption) {
         const results = $('#scentResults');
         if (results) { results.hidden = true; results.classList.remove('is-visible'); }
-        scentPrefs[scentOption.getAttribute('data-scent-group')] = scentOption.getAttribute('data-scent-value');
+        const group = scentOption.getAttribute('data-scent-group');
+        const value = scentOption.getAttribute('data-scent-value');
+        if (group === 'aroma') {
+          const idx = scentPrefs.aroma.indexOf(value);
+          if (idx === -1) scentPrefs.aroma.push(value);
+          else scentPrefs.aroma.splice(idx, 1);
+        } else {
+          scentPrefs[group] = value;
+        }
         renderScentAI();
         return;
       }
@@ -1258,7 +1299,7 @@
       if (t.closest('#scentReset')) { resetScentMatch(); return; }
       if (t.closest('[data-scent-advisor]')) {
         whatsappFor('Hola ' + config.branding.storeName + ' 👋 Scent AI me recomendó un perfil ' +
-          scentOptionLabel('aroma', scentPrefs.aroma) + ', para ' + scentOptionLabel('occasion', scentPrefs.occasion) +
+          (aromaLabelsOf(scentPrefs).join(' + ') || 'Aroma') + ', para ' + scentOptionLabel('occasion', scentPrefs.occasion) +
           ', con proyección ' + scentOptionLabel('projection', scentPrefs.projection) +
           '. ¿Me ayudan a confirmar mi perfume ideal?');
         return;
@@ -1293,6 +1334,10 @@
       }
       if (t.closest('#offerBtn')) {
         whatsappFor('Hola ' + config.branding.storeName + ' 👋 Quiero aprovechar el código SAAN10 en mi primera compra.');
+        return;
+      }
+      if (t.closest('[data-decants]')) {
+        whatsappFor('Hola, quiero solicitar la lista de decants disponibles');
         return;
       }
       if (t.closest('#searchBtn')) { openSearch(''); return; }

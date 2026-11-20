@@ -503,7 +503,7 @@
       return '' +
         '<div class="admin-product-row' + (out ? ' is-out' : '') + (enabled ? '' : ' is-disabled') + '">' +
           '<div class="ap-product">' +
-            '<span class="ap-thumb"><img src="' + esc(p.image || 'assets/img/placeholder.svg') + '" alt=""></span>' +
+            '<span class="ap-thumb"><img src="' + esc(p.image || 'assets/img/placeholder.svg') + '" alt="" loading="lazy"></span>' +
             '<div class="ap-info">' +
               '<strong>' + esc(p.name) + '</strong>' +
               '<span>' + esc(p.brand) + (p.size ? ' · ' + esc(p.size) : '') + '</span>' +
@@ -918,7 +918,7 @@
       return '' +
         '<div class="inventory-row' + (out ? ' is-out' : (low ? ' is-low' : '')) + (enabled ? '' : ' is-disabled') + '">' +
           '<div class="ap-product">' +
-            '<span class="ap-thumb"><img src="' + esc(p.image || 'assets/img/placeholder.svg') + '" alt=""></span>' +
+            '<span class="ap-thumb"><img src="' + esc(p.image || 'assets/img/placeholder.svg') + '" alt="" loading="lazy"></span>' +
             '<div class="ap-info"><strong>' + esc(p.name) + '</strong><span>' + esc(p.brand) + (p.size ? ' · ' + esc(p.size) : '') + '</span></div>' +
           '</div>' +
           '<strong class="inventory-qty">' + qty + '</strong>' +
@@ -1344,10 +1344,19 @@
           config = merged;
           const ok = saveNow(true);
           if (!ok) return;
+          // Los perfumes importados se sincronizan con Firestore (origen único
+          // de verdad) para que aparezcan en la tienda pública de inmediato.
+          const jobs = (config.products || []).map(function (p) {
+            return E.cloudWriteProduct(p).catch(function () { return null; });
+          }).concat((config.reviews || []).map(function (r) {
+            return E.cloudWriteReview(r).catch(function () { return null; });
+          }));
+          Promise.all(jobs).then(function () {
+            toast('Respaldo importado correctamente');
+          });
           E.applyTheme(config);
           renderEverything();
           switchTab('branding');
-          toast('Respaldo importado correctamente');
         }
       });
     };

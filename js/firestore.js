@@ -14,6 +14,7 @@
 
   var db = null;
   var ready = false;
+  var persistencePromise = null;
 
   function hasValue(value) {
     return value && String(value).trim() && !/AQUI_TU_/i.test(String(value));
@@ -32,6 +33,18 @@
       }
       db = firebase.firestore();
       ready = true;
+      // Caché nativa de Firestore (IndexedDB): el SDK sirve los datos al
+      // instante desde el disco y sincroniza los cambios en segundo plano.
+      if (!persistencePromise) {
+        try {
+          persistencePromise = db.enablePersistence().catch(function () {
+            persistencePromise = null;
+            return null;
+          });
+        } catch (e) {
+          persistencePromise = null;
+        }
+      }
       return true;
     } catch (e) {
       ready = false;
@@ -41,6 +54,12 @@
 
   function isReady() {
     return ready || init();
+  }
+
+  /* Resuelve cuando Firestore está inicializado y la persistencia lista. */
+  function whenReady() {
+    if (!isReady()) return Promise.reject(new Error('Firestore no está disponible.'));
+    return Promise.resolve(persistencePromise || null).then(function () { return db; });
   }
 
   function sanitizeConfig(config) {
@@ -70,24 +89,25 @@
 
   function loadStore(options) {
     options = options || {};
-    if (!isReady()) return Promise.reject(new Error('Firestore no está disponible.'));
-    return Promise.all([
-      db.collection(coll.config).doc('store').get(),
-      db.collection(coll.products).get(),
-      reviewsQuery(!!options.reviewsApprovedOnly).get()
-    ]).then(function (results) {
-      return {
-        config: results[0].exists ? (results[0].data() || {}) : {},
-        products: toArray(results[1]),
-        reviews: toArray(results[2])
-      };
+    return whenReady().then(function () {
+      return Promise.all([
+        db.collection(coll.config).doc('store').get(),
+        db.collection(coll.products).get(),
+        reviewsQuery(!!options.reviewsApprovedOnly).get()
+      ]).then(function (results) {
+        return {
+          config: results[0].exists ? (results[0].data() || {}) : {},
+          products: toArray(results[1]),
+          reviews: toArray(results[2])
+        };
+      });
     });
   }
 
   /* Emite { config, products, reviews } cada vez que cambia algo. */
   function watchStore(callback, onError, options) {
     options = options || {};
-    if (!isReady()) {
+    if (!configured() || !window.firebase) {
       if (onError) onError(new Error('Firestore no está disponible.'));
       return function () {};
     }
@@ -122,7 +142,8 @@
       );
     }
 
-    return Promise.resolve().then(function () {
+    return whenReady().then(function () {
+      // Lectura inicial en paralelo: configuración, perfumes y reseñas.
       return Promise.all([
         db.collection(coll.config).doc('store').get(),
         db.collection(coll.products).get(),
@@ -140,33 +161,39 @@
   }
 
   function saveStore(config) {
-    if (!isReady()) return Promise.reject(new Error('Firestore no está disponible.'));
-    return db.collection(coll.config).doc('store').set(sanitizeConfig(config));
+    return whenReady().then(function () {
+      return db.collection(coll.config).doc('store').set(sanitizeConfig(config));
+    });
   }
 
   function saveProduct(product) {
-    if (!isReady()) return Promise.reject(new Error('Firestore no está disponible.'));
-    return db.collection(coll.products).doc(String(product.id)).set(product);
+    return whenReady().then(function () {
+      return db.collection(coll.products).doc(String(product.id)).set(product);
+    });
   }
 
   function deleteProduct(id) {
-    if (!isReady()) return Promise.reject(new Error('Firestore no está disponible.'));
-    return db.collection(coll.products).doc(String(id)).delete();
+    return whenReady().then(function () {
+      return db.collection(coll.products).doc(String(id)).delete();
+    });
   }
 
   function saveReview(review) {
-    if (!isReady()) return Promise.reject(new Error('Firestore no está disponible.'));
-    return db.collection(coll.reviews).doc(String(review.id)).set(review);
+    return whenReady().then(function () {
+      return db.collection(coll.reviews).doc(String(review.id)).set(review);
+    });
   }
 
   function updateReview(id, patch) {
-    if (!isReady()) return Promise.reject(new Error('Firestore no está disponible.'));
-    return db.collection(coll.reviews).doc(String(id)).update(patch);
+    return whenReady().then(function () {
+      return db.collection(coll.reviews).doc(String(id)).update(patch);
+    });
   }
 
   function deleteReview(id) {
-    if (!isReady()) return Promise.reject(new Error('Firestore no está disponible.'));
-    return db.collection(coll.reviews).doc(String(id)).delete();
+    return whenReady().then(function () {
+      return db.collection(coll.reviews).doc(String(id)).delete();
+    });
   }
 
   window.SAANFirestore = {

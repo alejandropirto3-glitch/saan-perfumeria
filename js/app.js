@@ -1466,29 +1466,31 @@
       if (E.ICONS[key]) el.innerHTML = E.ICONS[key];
     });
 
-    // 1) Visitantes recurrentes: renderizamos al instante desde la caché local
-    //    (colores, textos y catálogo) sin esperar a Firestore.
+    // La caché local solo conserva el tema/marca (colores y textos) para evitar
+    // el parpadeo. Perfumes, inventario y reseñas llegan siempre desde Firestore
+    // (con su persistencia nativa) para no desincronizarse.
     var cached = E.readStoreCache();
     if (cached) {
-      config = E.mergeCloudConfig(E.defaultConfig(), cached);
-      renderAll();
-      document.body.classList.remove('boot');
+      config = E.mergeCloudConfig(E.defaultConfig(), {
+        config: cached.config || {},
+        products: [],
+        reviews: []
+      });
+      E.applyTheme(config);
     }
 
     bindEvents();
     bindCloudStore();
 
-    // 2) Primera visita sin caché: mantenemos el estado de carga hasta que
-    //    Firestore entregue la primera respuesta. Por seguridad, si nunca
-    //    responde, revelamos la tienda con los valores por defecto.
-    if (!cached) {
-      setTimeout(function () {
-        if (document.body.classList.contains('boot')) {
-          renderAll();
-          document.body.classList.remove('boot');
-        }
-      }, 5000);
-    }
+    // Seguridad: si Firestore no responde (primera visita sin conexión),
+    // revelamos la tienda con los valores por defecto en lugar de dejarla
+    // en blanco.
+    setTimeout(function () {
+      if (document.body.classList.contains('boot')) {
+        renderAll();
+        document.body.classList.remove('boot');
+      }
+    }, 5000);
   }
 
   if (document.readyState === 'loading') {

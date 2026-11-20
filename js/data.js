@@ -266,14 +266,17 @@
       const needsFactoryClean = !Object.prototype.hasOwnProperty.call(parsed, 'factoryCleanVersion');
       const merged = deepMerge(DEFAULT_DATA, parsed);
       let changed = false;
-      if (!Array.isArray(merged.products)) merged.products = clone(DEFAULT_DATA.products);
-      normalizeProducts(merged.products);
       if (!Array.isArray(merged.inventoryMovements)) merged.inventoryMovements = [];
       if (!Array.isArray(merged.reviews)) merged.reviews = [];
       merged.reviews = merged.reviews.filter(function (r) { return r && typeof r === 'object'; }).map(function (r) {
         if (r.status !== 'approved') r.status = 'pending';
         return r;
       });
+      // Perfumes y reseñas se cargan siempre desde Firestore (que ya cuenta con
+      // caché nativa); no se leen del localStorage para evitar datos
+      // desactualizados. El historial de inventario sí se conserva local.
+      merged.products = [];
+      merged.reviews = [];
       if (!merged.categoryImages || typeof merged.categoryImages !== 'object') merged.categoryImages = {};
       if (needsCatalogReset) {
         merged.products = [];
@@ -311,7 +314,13 @@
   }
 
   function saveConfig(cfg) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+    // Los catálogos dinámicos (perfumes y reseñas) se persisten únicamente en
+    // Firestore (que ya cuenta con caché nativa). No se guardan en localStorage
+    // para evitar desincronizaciones. El historial de inventario sí es local.
+    const data = Object.assign({}, cfg);
+    delete data.products;
+    delete data.reviews;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     localStorage.setItem(SAVED_KEY, new Date().toISOString());
   }
 
@@ -345,7 +354,7 @@
       const raw = localStorage.getItem(CACHE_KEY);
       if (!raw) return null;
       const data = JSON.parse(raw);
-      if (!data || typeof data !== 'object' || !Array.isArray(data.products)) return null;
+      if (!data || typeof data !== 'object') return null;
       return data;
     } catch (e) {
       return null;
@@ -357,8 +366,6 @@
       const data = {
         v: 1,
         config: remote.config || {},
-        products: remote.products || [],
-        reviews: remote.reviews || [],
         theme: captureTheme(),
         savedAt: new Date().toISOString()
       };

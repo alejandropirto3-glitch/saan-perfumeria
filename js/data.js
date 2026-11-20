@@ -8,6 +8,7 @@
   const SAVED_KEY = 'saan_config_saved';
   const CART_KEY = 'saan_cart';
   const FAV_KEY = 'saan_favorites';
+  const CACHE_KEY = 'saan_store_cache_v1';
   const LIVE_CHANNEL = 'saan_live';
 
   // Claves de la versión anterior: se leen una sola vez para migrar
@@ -24,19 +25,19 @@
     branding: {
       storeName: 'SAAN',
       logo: 'assets/img/logo-wordmark.png',
-      announcement: 'ENVÍO GRATIS A TODA VENEZUELA',
+      announcement: 'PERFUMERÍA 100% ORIGINAL',
       heroKicker: 'PERFUMERÍA 100% ORIGINAL',
-      heroTitle: 'HAZ QUE\nTE RECUERDEN.',
-      heroSubtitle: 'Fragancias árabes y de diseñador con envío gratis a toda Venezuela.',
-      primaryColor: '#0A0A0A',
+      heroTitle: 'El lujo invisible que deja huella.',
+      heroSubtitle: 'Fragancias árabes y de diseñador',
+      primaryColor: '#D1BE94',
       heroImage: '',
       heroImageMobile: '',
-      backgroundColor: '#FFFFFF',
-      cardColor: '#FFFFFF',
-      textColor: '#0A0A0A',
-      accentColor: '#0A0A0A',
+      backgroundColor: '#F4EFE6',
+      cardColor: '#FFFDF8',
+      textColor: '#1E1A14',
+      accentColor: '#8A5A2B',
       fontStyle: 'modern',
-      cornerStyle: 'soft',
+      cornerStyle: 'pill',
       offerTitle: '10% de descuento en tu primera compra',
       offerText: 'Usa el código SAAN10 al pedir por WhatsApp. Válido en toda la tienda.',
       footerText: 'Perfumes 100% originales con envío gratis a toda Venezuela.'
@@ -61,7 +62,7 @@
     whatsappPromptVersion: 2,
     factoryCleanVersion: 4,
     whatsapp: {
-      phone: '58',
+      phone: '584243080639',
       message: 'Hola {tienda} 👋 Quiero pedir:\n\n• {producto}\nCantidad: {cantidad}\nPrecio: {precio}\n\n¿Está disponible?',
       buttonLabel: 'Pedir por WhatsApp'
     },
@@ -319,6 +320,66 @@
     return raw ? new Date(raw) : null;
   }
 
+  /* ---------- Caché local de la tienda pública ---------- */
+  const THEME_VARS = [
+    '--brand', '--on-brand', '--brand-light', '--paper', '--card-bg', '--ink',
+    '--ink-soft', '--muted', '--muted-2', '--line', '--line-strong', '--surface',
+    '--surface-2', '--product-media', '--accent', '--on-accent', '--scent-bg',
+    '--scent-ink', '--scent-accent', '--font-display', '--font-body', '--radius',
+    '--radius-sm', '--radius-lg', '--btn-radius'
+  ];
+
+  function captureTheme() {
+    const root = document.documentElement;
+    const theme = {};
+    THEME_VARS.forEach(function (key) {
+      const value = root.style.getPropertyValue(key);
+      if (value) theme[key] = value;
+    });
+    theme.__colorScheme = root.style.colorScheme || '';
+    return theme;
+  }
+
+  function readStoreCache() {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || typeof data !== 'object' || !Array.isArray(data.products)) return null;
+      return data;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeStoreCache(remote) {
+    try {
+      const data = {
+        v: 1,
+        config: remote.config || {},
+        products: remote.products || [],
+        reviews: remote.reviews || [],
+        theme: captureTheme(),
+        savedAt: new Date().toISOString()
+      };
+      localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+    } catch (e) {
+      /* Sin espacio o almacenamiento no disponible: la tienda sigue funcionando en vivo. */
+    }
+  }
+
+  function applyCachedTheme(theme) {
+    if (!theme || typeof theme !== 'object') return;
+    const root = document.documentElement;
+    Object.keys(theme).forEach(function (key) {
+      if (key === '__colorScheme') {
+        if (theme[key]) root.style.colorScheme = theme[key];
+        return;
+      }
+      if (key.indexOf('--') === 0) root.style.setProperty(key, theme[key]);
+    });
+  }
+
   function escapeHtml(value) {
     return String(value == null ? '' : value)
       .replace(/&/g, '&amp;')
@@ -448,6 +509,9 @@
     root.style.setProperty('--btn-radius', chosenCorner.button);
 
     root.style.colorScheme = isLight(background) ? 'light' : 'dark';
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', color);
   }
 
   function readFileAsDataURL(file) {
@@ -628,6 +692,11 @@
     loadConfig: loadConfig,
     saveConfig: saveConfig,
     savedAt: savedAt,
+    readStoreCache: readStoreCache,
+    writeStoreCache: writeStoreCache,
+    captureTheme: captureTheme,
+    applyCachedTheme: applyCachedTheme,
+    CACHE_KEY: CACHE_KEY,
     escapeHtml: escapeHtml,
     formatPrice: formatPrice,
     hexToRgb: hexToRgb,

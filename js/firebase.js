@@ -128,7 +128,9 @@
     },
     isAdmin: function (user) {
       if (!user || typeof user.getIdTokenResult !== 'function') return Promise.resolve(false);
-      return user.getIdTokenResult().then(function (result) {
+      // Forzamos la renovación del token para leer los claims más recientes
+      // (útil si el permiso de administrador se asignó con la sesión abierta).
+      return user.getIdTokenResult(true).then(function (result) {
         return !!(result.claims && result.claims.admin === true);
       });
     }

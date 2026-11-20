@@ -1432,18 +1432,29 @@
   }
 
   /* ---------- Sincronización con Firestore ---------- */
+  function applyRemote(remote) {
+    config = E.mergeCloudConfig(config, remote);
+    Object.keys(cart).forEach(function (id) {
+      if (!availableById(id)) delete cart[id];
+    });
+    saveCart();
+    renderAll();
+  }
+
   function bindCloudStore() {
     if (!window.SAANFirestore || !window.SAANFirestore.configured()) return;
     window.SAANFirestore.watchStore(function (remote) {
-      config = E.mergeCloudConfig(config, remote);
-      E.applyTheme(config);
-      Object.keys(cart).forEach(function (id) {
-        if (!availableById(id)) delete cart[id];
-      });
-      saveCart();
-      renderAll();
+      applyRemote(remote);
+      E.writeStoreCache(remote);
+      document.body.classList.remove('boot');
     }, function (err) {
       console.warn('Firestore no disponible:', err);
+      // Primera visita sin caché y sin conexión: revelamos los valores por
+      // defecto para no dejar la página en blanco.
+      if (document.body.classList.contains('boot')) {
+        renderAll();
+        document.body.classList.remove('boot');
+      }
       toast('No se pudo conectar con Firestore. Revisa tu conexión.', true);
     }, { reviewsApprovedOnly: true });
   }
@@ -1454,9 +1465,30 @@
       const key = el.getAttribute('data-icon');
       if (E.ICONS[key]) el.innerHTML = E.ICONS[key];
     });
-    renderAll();
+
+    // 1) Visitantes recurrentes: renderizamos al instante desde la caché local
+    //    (colores, textos y catálogo) sin esperar a Firestore.
+    var cached = E.readStoreCache();
+    if (cached) {
+      config = E.mergeCloudConfig(E.defaultConfig(), cached);
+      renderAll();
+      document.body.classList.remove('boot');
+    }
+
     bindEvents();
     bindCloudStore();
+
+    // 2) Primera visita sin caché: mantenemos el estado de carga hasta que
+    //    Firestore entregue la primera respuesta. Por seguridad, si nunca
+    //    responde, revelamos la tienda con los valores por defecto.
+    if (!cached) {
+      setTimeout(function () {
+        if (document.body.classList.contains('boot')) {
+          renderAll();
+          document.body.classList.remove('boot');
+        }
+      }, 5000);
+    }
   }
 
   if (document.readyState === 'loading') {

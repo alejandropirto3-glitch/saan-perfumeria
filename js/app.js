@@ -1438,7 +1438,13 @@
       if (!availableById(id)) delete cart[id];
     });
     saveCart();
-    renderAll();
+    try {
+      renderAll();
+    } catch (err) {
+      // Un fallo de render no debe romper el listener ni pasar en silencio.
+      console.error('SAAN: no se pudo renderizar la tienda.', err);
+      toast('No se pudo actualizar la tienda. Recarga la página.', true);
+    }
   }
 
   function bindCloudStore() {

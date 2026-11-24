@@ -18,6 +18,7 @@
   let draftImage = '';
   let confirmAction = null;
   let modalKeyHandler = null;
+  let storeStarted = false;
 
   const TAB_TITLES = {
     branding: 'Identidad y marca',
@@ -177,7 +178,24 @@
     const email = $('#adminUserEmail');
     if (email && user) email.textContent = user.email || '—';
     showApp();
+    startStoreSync();
     toast('Bienvenido al panel de ' + config.branding.storeName);
+  }
+
+  function startStoreSync() {
+    // La sincronización arranca solo con sesión de administrador válida: la
+    // colección de reseñas requiere el claim "admin". Si el watchStore se lanza
+    // antes de autenticar, esa consulta falla y el panel queda sin productos.
+    if (storeStarted || !window.SAANFirestore || !window.SAANFirestore.configured()) return;
+    storeStarted = true;
+    window.SAANFirestore.watchStore(function (remote) {
+      config = E.mergeCloudConfig(config, remote);
+      E.applyTheme(config);
+      renderEverything();
+      switchTab(activeTab);
+    }, function (err) {
+      console.warn('Firestore no disponible:', err);
+    }, { reviewsApprovedOnly: false });
   }
 
   function showApp() {
@@ -1028,32 +1046,55 @@
       err.hidden = false;
       return;
     }
-    if (type === 'out' && qty > E.availableQty(p)) {
-      err.textContent = 'No puedes sacar más unidades de las que hay en stock (' + E.availableQty(p) + ').';
+    const prevQty = E.availableQty(p);
+    if (type === 'out' && qty > prevQty) {
+      err.textContent = 'No puedes sacar más unidades de las que hay en stock (' + prevQty + ').';
       err.hidden = false;
       return;
     }
-    p.stockQty = type === 'in' ? E.availableQty(p) + qty : E.availableQty(p) - qty;
-    p.stock = p.stockQty > 0;
-    E.cloudWriteProduct(p).catch(function () { /* sin conexión */ });
-    config.inventoryMovements = config.inventoryMovements || [];
-    config.inventoryMovements.unshift({
-      id: 'mov-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-      productId: p.id,
-      productName: p.name,
-      type: type,
-      qty: qty,
-      date: date,
-      note: note,
-      createdAt: new Date().toISOString()
+
+    const nextQty = type === 'in' ? prevQty + qty : prevQty - qty;
+    const saveBtn = $('#invSaveBtn');
+    p.stockQty = nextQty;
+    p.stock = nextQty > 0;
+    err.hidden = true;
+    if (saveBtn) saveBtn.disabled = true;
+
+    // Esperamos la escritura en Firestore: si falla, revertimos el cambio y
+    // avisamos. Los productos ya no se cachean en localStorage, así que un
+    // fallo silencioso haría perder el ajuste de stock al recargar.
+    E.cloudWriteProduct(p).then(function () {
+      config.inventoryMovements = config.inventoryMovements || [];
+      config.inventoryMovements.unshift({
+        id: 'mov-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        productId: p.id,
+        productName: p.name,
+        type: type,
+        qty: qty,
+        date: date,
+        note: note,
+        createdAt: new Date().toISOString()
+      });
+      config.inventoryMovements = config.inventoryMovements.slice(0, 120);
+      saveNow(true);
+      closeAdModal();
+      renderProductList();
+      renderInventory();
+      renderStats();
+      if (saveBtn) saveBtn.disabled = false;
+      toast(type === 'in' ? 'Entrada registrada · ' + p.name : 'Salida registrada · ' + p.name);
+    }, function () {
+      p.stockQty = prevQty;
+      p.stock = prevQty > 0;
+      renderProductList();
+      renderInventory();
+      renderStats();
+      if (saveBtn) saveBtn.disabled = false;
+      const msg = 'No se pudo guardar el stock en Firebase. Revisa tu conexión e inténtalo de nuevo.';
+      err.textContent = msg;
+      err.hidden = false;
+      toast(msg, true);
     });
-    config.inventoryMovements = config.inventoryMovements.slice(0, 120);
-    if (!saveNow(true)) return;
-    closeAdModal();
-    renderProductList();
-    renderInventory();
-    renderStats();
-    toast(type === 'in' ? 'Entrada registrada · ' + p.name : 'Salida registrada · ' + p.name);
   }
 
   /* ---------- Reseñas ---------- */
@@ -1677,16 +1718,6 @@
       renderEverything();
       switchTab(activeTab);
     });
-    if (window.SAANFirestore && window.SAANFirestore.configured()) {
-      window.SAANFirestore.watchStore(function (remote) {
-        config = E.mergeCloudConfig(config, remote);
-        E.applyTheme(config);
-        renderEverything();
-        switchTab(activeTab);
-      }, function (err) {
-        console.warn('Firestore no disponible:', err);
-      }, { reviewsApprovedOnly: false });
-    }
     if (FB && FB.configured()) {
       FB.onAuthStateChanged(function (user) {
         if (user) {

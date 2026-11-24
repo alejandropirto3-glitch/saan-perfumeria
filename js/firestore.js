@@ -116,11 +116,16 @@
     var started = false;
 
     function emit() {
-      callback({
-        config: cache.config,
-        products: cache.products,
-        reviews: cache.reviews
-      });
+      try {
+        callback({
+          config: cache.config,
+          products: cache.products,
+          reviews: cache.reviews
+        });
+      } catch (err) {
+        // Un error al renderizar no debe romper los listeners de Firestore.
+        console.error('SAAN: error al procesar los datos de Firestore.', err);
+      }
     }
 
     function startListeners() {

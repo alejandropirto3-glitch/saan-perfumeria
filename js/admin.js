@@ -15,6 +15,7 @@
   let productQuery = '';
   let saveTimer = null;
   let editingId = null;
+  let quickDiscountId = null;
   let draftImage = '';
   let confirmAction = null;
   let modalKeyHandler = null;
@@ -27,6 +28,7 @@
     reviews: 'Reseñas',
     categories: 'Categorías',
     sections: 'Secciones',
+    blackfriday: 'Black Friday',
     whatsapp: 'WhatsApp',
     backup: 'Respaldo'
   };
@@ -286,6 +288,7 @@
     if (tab === 'reviews') renderReviews();
     if (tab === 'categories') renderCategoryImageAdmin();
     if (tab === 'sections') renderSections();
+    if (tab === 'blackfriday') renderBlackFriday();
     if (tab === 'whatsapp') renderWhatsappPanel();
     if (tab === 'backup') renderStats();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -518,6 +521,7 @@
       const out = qty <= 0;
       const low = qty > 0 && qty < 3;
       const enabled = p.enabled !== false;
+      const promo = E.promoInfo(p);
       return '' +
         '<div class="admin-product-row' + (out ? ' is-out' : '') + (enabled ? '' : ' is-disabled') + '">' +
           '<div class="ap-product">' +
@@ -526,14 +530,16 @@
               '<strong>' + esc(p.name) + '</strong>' +
               '<span>' + esc(p.brand) + (p.size ? ' · ' + esc(p.size) : '') + '</span>' +
               (p.badge ? '<span class="ap-badge">' + esc(p.badge) + '</span>' : '') +
+              (promo.compareAt ? '<span class="ap-badge is-promo">-' + promo.percent + '%' + (p.promoLabel ? ' · ' + esc(p.promoLabel) : '') + '</span>' : '') +
             '</div>' +
           '</div>' +
           '<span class="ap-cat">' + esc(p.category) + '</span>' +
-          '<span class="ap-price">' + E.formatPrice(p.price) + (Number(p.oldPrice) > Number(p.price) ? '<small>' + E.formatPrice(p.oldPrice) + '</small>' : '') + '</span>' +
+          '<span class="ap-price">' + E.formatPrice(p.price) + (promo.compareAt ? '<small>Antes ' + E.formatPrice(promo.compareAt) + '</small>' : '') + '</span>' +
           '<div class="ap-stock-cell"><span class="ap-stock' + (out ? ' is-out' : (low ? ' is-low' : '')) + '">' + (out ? 'Agotado' : qty + (qty === 1 ? ' disponible' : ' disponibles')) + '</span>' +
             '<button class="switch switch-sm" type="button" role="switch" aria-checked="' + String(enabled) + '" data-product-enabled="' + esc(p.id) + '" title="' + (enabled ? 'Visible en la tienda' : 'Oculto en la tienda') + '" aria-label="Mostrar u ocultar ' + esc(p.name) + ' en la tienda"></button>' +
           '</div>' +
           '<div class="ap-actions">' +
+            '<button class="btn-ad-icon' + (promo.compareAt ? ' is-discount' : '') + '" type="button" data-quick-discount="' + esc(p.id) + '" aria-label="' + (promo.compareAt ? 'Quitar descuento de ' : 'Aplicar descuento a ') + esc(p.name) + '" title="' + (promo.compareAt ? 'Quitar descuento' : 'Aplicar descuento') + '">' + icon('tag') + '</button>' +
             '<button class="btn-ad-icon" type="button" data-edit-product="' + esc(p.id) + '" aria-label="Editar ' + esc(p.name) + '" title="Editar">' + icon('edit') + '</button>' +
             '<button class="btn-ad-icon is-danger" type="button" data-delete-product="' + esc(p.id) + '" aria-label="Eliminar ' + esc(p.name) + '" title="Eliminar">' + icon('trash') + '</button>' +
           '</div>' +
@@ -565,7 +571,7 @@
   function productFormHtml(p) {
     const isEdit = !!p;
     const data = p || {
-      name: '', brand: '', price: '', oldPrice: '', category: E.CATEGORIES[0].id,
+      name: '', brand: '', price: '', compareAtPrice: '', category: E.CATEGORIES[0].id,
       size: '100 ml', description: '', image: '', stock: true, stockQty: 10, enabled: true, featured: false, badge: ''
     };
     if (data.stockQty === undefined || data.stockQty === null) {
@@ -601,14 +607,16 @@
           '<div class="form-grid-2">' +
             '<label class="field"><span class="field-label">Nombre del perfume *</span><input type="text" id="pfName" maxlength="90" value="' + esc(data.name) + '" placeholder="Ej: Club De Nuit Lionheart"></label>' +
             '<label class="field"><span class="field-label">Marca *</span><input type="text" id="pfBrand" maxlength="50" value="' + esc(data.brand) + '" placeholder="Ej: Armaf"></label>' +
-            '<label class="field"><span class="field-label">Precio (USD) *</span><input type="number" id="pfPrice" min="0" step="0.01" value="' + esc(data.price) + '" placeholder="0.00"></label>' +
-            '<label class="field"><span class="field-label">Precio anterior <span class="field-optional">opcional</span></span><input type="number" id="pfOldPrice" min="0" step="0.01" value="' + esc(data.oldPrice || '') + '" placeholder="0.00"></label>' +
+            '<label class="field"><span class="field-label">Precio actual (Ahora) (USD) *</span><input type="number" id="pfPrice" min="0" step="0.01" value="' + esc(data.price) + '" placeholder="0.00"><span class="field-hint">El precio vigente que paga el cliente.</span></label>' +
+            '<label class="field"><span class="field-label">Precio anterior (Antes) <span class="field-optional">opcional</span></span><input type="number" id="pfCompareAtPrice" min="0" step="0.01" value="' + esc(data.compareAtPrice || '') + '" placeholder="0.00"><span class="field-hint">Si supera el precio actual, se muestra tachado y con el ahorro.</span></label>' +
+            '<div class="field field-full" id="pfDiscountRow" hidden><div class="pf-discount-calc" id="pfDiscountCalc"></div></div>' +
             '<label class="field"><span class="field-label">Tipo de fragancia *</span><select id="pfFragranceType">' + typeOptions + '</select></label>' +
             '<label class="field"><span class="field-label">Género / Destino *</span><select id="pfGender">' + genderOptions + '</select></label>' +
             '<label class="field"><span class="field-label">Tipo de oferta / Colección *</span><select id="pfOfferType">' + offerOptions + '</select></label>' +
             '<label class="field"><span class="field-label">Tamaño / presentación</span><input type="text" id="pfSize" maxlength="30" value="' + esc(data.size) + '" placeholder="100 ml"></label>' +
             '<label class="field"><span class="field-label">' + (isEdit ? 'Cantidad disponible (Stock) *' : 'Cantidad inicial en stock *') + '</span><input type="number" id="pfStockQty" min="0" step="1" value="' + esc(String(data.stockQty)) + '" placeholder="0" required><span class="field-hint">0 = Agotado. Se descuenta desde Inventario.</span></label>' +
             '<label class="field"><span class="field-label">Etiqueta <span class="field-optional">opcional</span></span><input type="text" id="pfBadge" maxlength="24" value="' + esc(data.badge || '') + '" placeholder="Más vendido, Nuevo, Tester..."></label>' +
+            '<label class="field field-full"><span class="field-label">Etiqueta de promoción <span class="field-optional">opcional</span></span><input type="text" id="pfPromoLabel" maxlength="40" value="' + esc(data.promoLabel || '') + '" placeholder="BLACK FRIDAY, OFERTA, -25%..."><span class="field-hint">Etiqueta corta para perfumes en oferta.</span></label>' +
             '<div class="field field-full"><span class="field-label">Se publicará en la categoría</span><div class="category-link-preview" id="pfCategoryPreview">' + esc(categoryPreview) + '</div><span class="field-hint">La tarjeta de “Explora por categoría” y su contador se actualizan al guardar.</span></div>' +
             '<label class="field field-full"><span class="field-label">Descripción breve / notas olfativas *</span><textarea id="pfDescription" rows="3" maxlength="240" required placeholder="Ej: Vainilla, ámbar y maderas dulces. Un aroma envolvente para la noche.">' + esc(data.description || '') + '</textarea></label>' +
             '<div class="field field-full">' +
@@ -769,6 +777,28 @@
     });
     refreshCategoryPreview();
 
+    const updateDiscountCalc = function () {
+      const row = $('#pfDiscountRow');
+      const calc = $('#pfDiscountCalc');
+      if (!row || !calc) return;
+      const priceNum = parseFloat($('#pfPrice').value);
+      const compareNum = parseFloat($('#pfCompareAtPrice').value);
+      if (isFinite(priceNum) && isFinite(compareNum) && compareNum > priceNum && priceNum >= 0) {
+        const pct = Math.round(((compareNum - priceNum) / compareNum) * 100);
+        row.hidden = false;
+        calc.innerHTML = 'Descuento calculado: <strong>-' + pct + '%</strong>' +
+          '<span>Antes ' + E.formatPrice(compareNum) + ' · Ahora ' + E.formatPrice(priceNum) + '</span>';
+      } else {
+        row.hidden = true;
+        calc.innerHTML = '';
+      }
+    };
+    ['pfPrice', 'pfCompareAtPrice'].forEach(function (id) {
+      const el = $('#' + id);
+      if (el) el.addEventListener('input', updateDiscountCalc);
+    });
+    updateDiscountCalc();
+
     $('#saveProductBtn').addEventListener('click', saveProductForm);
     setTimeout(function () { $('#pfName').focus(); }, 80);
   }
@@ -795,13 +825,14 @@
     const name = $('#pfName').value.trim();
     const brand = $('#pfBrand').value.trim();
     const price = parseFloat($('#pfPrice').value);
-    const oldPrice = parseFloat($('#pfOldPrice').value) || 0;
+    const compareAtPrice = parseFloat($('#pfCompareAtPrice').value);
     const fragranceType = $('#pfFragranceType').value;
     const gender = $('#pfGender').value;
     const offerType = $('#pfOfferType').value;
     const category = E.categoryFromTaxonomy({ fragranceType: fragranceType, gender: gender, offerType: offerType });
     const size = $('#pfSize').value.trim();
     const badge = $('#pfBadge').value.trim();
+    const promoLabel = $('#pfPromoLabel').value.trim();
     const description = $('#pfDescription').value.trim();
     const stockQty = parseInt($('#pfStockQty').value, 10);
     const enabled = $('#pfEnabled').checked;
@@ -839,7 +870,8 @@
       name: name,
       brand: brand,
       price: price,
-      oldPrice: oldPrice > price ? oldPrice : 0,
+      compareAtPrice: (isFinite(compareAtPrice) && compareAtPrice > price) ? Math.round(compareAtPrice * 100) / 100 : null,
+      promoLabel: promoLabel || null,
       category: category,
       fragranceType: fragranceType,
       gender: gender,
@@ -877,20 +909,38 @@
       config.inventoryMovements = config.inventoryMovements.slice(0, 120);
     }
     editingId = data.id;
-    if (!saveNow(true)) return;
     const cloudReady = window.SAANFirebase && typeof window.SAANFirebase.configured === 'function' && window.SAANFirebase.configured();
-    E.publishProduct(data, config).then(function (result) {
-      if (result && result.mode === 'cloud') toast('Perfume sincronizado con Firebase');
+
+    const finishSave = function () {
+      saveNow(true);
+      closeAdModal();
+      renderProductList();
+      renderInventory();
+      renderStats();
+      renderSections();
+      toast(isNew ? 'Perfume agregado al catálogo' : 'Perfume actualizado');
+      editingId = null;
+    };
+
+    if (!cloudReady) {
+      // Sin Firebase: guardado local como respaldo.
+      finishSave();
+      return;
+    }
+
+    const saveBtn = $('#saveProductBtn');
+    if (saveBtn) saveBtn.disabled = true;
+    E.cloudWriteProduct(data).then(function () {
+      finishSave();
     }).catch(function () {
-      if (cloudReady) toast('Guardado localmente. No se pudo sincronizar con Firebase.', true);
+      if (saveBtn) saveBtn.disabled = false;
+      const err = $('#pfError');
+      if (err) {
+        err.textContent = 'No se pudo guardar en Firestore. Revisa tu conexión o tus permisos.';
+        err.hidden = false;
+      }
+      toast('No se pudo guardar el perfume en Firestore.', true);
     });
-    closeAdModal();
-    renderProductList();
-    renderInventory();
-    renderStats();
-    renderSections();
-    toast(isNew ? 'Perfume agregado al catálogo' : 'Perfume actualizado');
-    editingId = null;
   }
 
   function deleteProduct(id) {
@@ -909,6 +959,171 @@
         renderInventory();
         renderStats();
         toast('Perfume eliminado');
+      }
+    });
+  }
+
+  /* ---------- Black Friday ---------- */
+  function renderBlackFriday() {
+    const enabled = config.blackFridayEnabled === true;
+    const toggle = $('#bfToggle');
+    if (toggle) toggle.setAttribute('aria-checked', String(enabled));
+    const text = $('#bfBannerText');
+    if (text) text.value = config.blackFridayBannerText || '';
+  }
+
+  function setBlackFridayEnabled(enabled) {
+    config.blackFridayEnabled = !!enabled;
+    renderBlackFriday();
+    E.cloudSaveStore(config).then(function () {
+      E.saveConfig(config);
+      toast('Modo Black Friday ' + (enabled ? 'activado' : 'desactivado'));
+    }).catch(function () {
+      config.blackFridayEnabled = !enabled;
+      renderBlackFriday();
+      toast('No se pudo guardar en Firestore. Revisa tu conexión o tus permisos.', true);
+    });
+  }
+
+  function saveBlackFridayBannerText() {
+    const input = $('#bfBannerText');
+    if (!input) return;
+    const value = input.value.trim();
+    if (value === (config.blackFridayBannerText || '')) return;
+    const previous = config.blackFridayBannerText || '';
+    config.blackFridayBannerText = value;
+    E.cloudSaveStore(config).then(function () {
+      E.saveConfig(config);
+      toast('Texto del banner actualizado');
+    }).catch(function () {
+      config.blackFridayBannerText = previous;
+      if (input) input.value = previous;
+      toast('No se pudo guardar el texto en Firestore. Revisa tu conexión o tus permisos.', true);
+    });
+  }
+
+  /* ---------- Descuentos rápidos por perfume ---------- */
+  function openQuickDiscountModal(id) {
+    const p = config.products.find(function (x) { return x.id === id; });
+    if (!p) return;
+    quickDiscountId = id;
+    const promo = E.promoInfo(p);
+    openModalRoot(
+      '<div class="ad-modal-panel inv-modal-panel">' +
+        '<div class="ad-modal-head">' +
+          '<div><h2>' + (promo.compareAt ? 'Editar descuento' : 'Aplicar descuento') + '</h2><p>' + esc(p.name) + ' · Precio actual: ' + E.formatPrice(p.price) + '</p></div>' +
+          '<button class="ad-modal-close" type="button" data-close-ad-modal aria-label="Cerrar">' + icon('close') + '</button>' +
+        '</div>' +
+        '<div class="ad-modal-body">' +
+          '<div class="form-grid-2">' +
+            '<label class="field"><span class="field-label">Porcentaje de descuento</span><input type="number" id="qdPercent" min="1" max="99" step="1" value="' + (promo.percent || 25) + '"><span class="field-hint">El precio "Antes" se calcula automáticamente.</span></label>' +
+            '<label class="field"><span class="field-label">Etiqueta de promoción <span class="field-optional">opcional</span></span><input type="text" id="qdPromoLabel" maxlength="40" value="' + esc(p.promoLabel || '') + '" placeholder="BLACK FRIDAY, OFERTA..."></label>' +
+          '</div>' +
+          '<div class="qd-preview" id="qdPreview"></div>' +
+          '<p class="form-error" id="qdError" hidden></p>' +
+        '</div>' +
+        '<div class="ad-modal-foot">' +
+          '<button class="btn-ad btn-ad-ghost" type="button" data-close-ad-modal>Cancelar</button>' +
+          '<button class="btn-ad btn-ad-primary" type="button" id="qdSaveBtn">' + icon('check') + ' Guardar descuento</button>' +
+        '</div>' +
+      '</div>'
+    );
+    const updatePreview = function () {
+      const preview = $('#qdPreview');
+      if (!preview) return;
+      const pct = parseInt($('#qdPercent').value, 10);
+      const priceNum = Number(p.price);
+      if (isFinite(pct) && pct > 0 && pct < 100 && isFinite(priceNum)) {
+        const compareAt = Math.round((priceNum / (1 - pct / 100)) * 100) / 100;
+        preview.innerHTML = 'Antes <strong>' + E.formatPrice(compareAt) + '</strong> · Ahora <strong>' + E.formatPrice(priceNum) + '</strong> · Ahorro <strong>-' + pct + '%</strong>';
+      } else {
+        preview.innerHTML = '';
+      }
+    };
+    $('#qdPercent').addEventListener('input', updatePreview);
+    $('#qdSaveBtn').addEventListener('click', saveQuickDiscount);
+    updatePreview();
+    setTimeout(function () { const f = $('#qdPercent'); if (f) f.focus(); }, 80);
+  }
+
+  function saveQuickDiscount() {
+    const p = config.products.find(function (x) { return x.id === quickDiscountId; });
+    if (!p) return;
+    const err = $('#qdError');
+    const pct = parseInt($('#qdPercent').value, 10);
+    if (!isFinite(pct) || pct < 1 || pct > 99) {
+      err.textContent = 'Introduce un porcentaje entre 1 y 99.';
+      err.hidden = false;
+      return;
+    }
+    const priceNum = Number(p.price);
+    const compareAt = Math.round((priceNum / (1 - pct / 100)) * 100) / 100;
+    const promoLabel = $('#qdPromoLabel').value.trim();
+    p.compareAtPrice = compareAt;
+    p.promoLabel = promoLabel || null;
+    const saveBtn = $('#qdSaveBtn');
+    if (saveBtn) saveBtn.disabled = true;
+    E.cloudWriteProduct(p).then(function () {
+      quickDiscountId = null;
+      closeAdModal();
+      renderProductList();
+      renderStats();
+      toast('Descuento aplicado a ' + p.name + ' (-' + pct + '%)');
+    }).catch(function () {
+      if (saveBtn) saveBtn.disabled = false;
+      err.textContent = 'No se pudo guardar en Firestore. Revisa tu conexión o tus permisos.';
+      err.hidden = false;
+      toast('No se pudo guardar el descuento en Firestore.', true);
+    });
+  }
+
+  function removeDiscount(id) {
+    const p = config.products.find(function (x) { return x.id === id; });
+    if (!p) return;
+    confirmDialog({
+      title: 'Quitar descuento',
+      message: 'Se quitará el precio "Antes" y la etiqueta de promoción de "' + p.name + '".',
+      confirmLabel: 'Quitar descuento',
+      danger: false,
+      onConfirm: function () {
+        p.compareAtPrice = null;
+        p.promoLabel = null;
+        E.cloudWriteProduct(p).then(function () {
+          renderProductList();
+          renderStats();
+          toast('Descuento eliminado de ' + p.name);
+        }).catch(function () {
+          toast('No se pudo guardar en Firestore. Revisa tu conexión o tus permisos.', true);
+        });
+      }
+    });
+  }
+
+  function clearAllDiscounts() {
+    const discounted = (config.products || []).filter(function (p) {
+      return E.promoInfo(p).compareAt || p.promoLabel;
+    });
+    if (!discounted.length) {
+      toast('No hay descuentos activos que limpiar.');
+      return;
+    }
+    confirmDialog({
+      title: 'Limpiar todos los descuentos',
+      message: 'Se quitarán el precio "Antes" y la etiqueta de promoción de ' + discounted.length + ' perfume' + (discounted.length === 1 ? '' : 's') + '. ¿Continuar?',
+      confirmLabel: 'Limpiar descuentos',
+      danger: false,
+      onConfirm: function () {
+        discounted.forEach(function (p) {
+          p.compareAtPrice = null;
+          p.promoLabel = null;
+        });
+        E.cloudWriteProducts(discounted).then(function () {
+          renderProductList();
+          renderStats();
+          toast('Descuentos eliminados de ' + discounted.length + ' perfume' + (discounted.length === 1 ? '' : 's'));
+        }).catch(function () {
+          toast('No se pudo guardar en Firestore. Revisa tu conexión o tus permisos.', true);
+        });
       }
     });
   }
@@ -1535,6 +1750,15 @@
       const enableBtn = t.closest('[data-product-enabled]');
       if (enableBtn) { toggleProductEnabled(enableBtn.getAttribute('data-product-enabled')); return; }
 
+      const quickDiscount = t.closest('[data-quick-discount]');
+      if (quickDiscount) {
+        const id = quickDiscount.getAttribute('data-quick-discount');
+        const p = config.products.find(function (x) { return x.id === id; });
+        if (p && E.promoInfo(p).compareAt) removeDiscount(id);
+        else openQuickDiscountModal(id);
+        return;
+      }
+
       const stockFilterBtn = t.closest('[data-stock-filter]');
       if (stockFilterBtn) {
         stockFilter = stockFilterBtn.getAttribute('data-stock-filter');
@@ -1545,6 +1769,12 @@
 
       const section = t.closest('[data-section]');
       if (section) { toggleSection(section.getAttribute('data-section')); return; }
+
+      if (t.closest('#bfToggle')) {
+        setBlackFridayEnabled(config.blackFridayEnabled !== true);
+        return;
+      }
+      if (t.closest('#clearDiscountsBtn') || t.closest('#clearDiscountsBtn2')) { clearAllDiscounts(); return; }
 
       const preset = t.closest('[data-color]');
       if (preset) { setBrandColor(preset.getAttribute('data-color')); return; }
@@ -1654,6 +1884,14 @@
       renderWhatsappPanel();
       scheduleSave();
     });
+
+    const bfText = $('#bfBannerText');
+    if (bfText) {
+      bfText.addEventListener('blur', saveBlackFridayBannerText);
+      bfText.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); this.blur(); }
+      });
+    }
 
     $('#logoInput').addEventListener('change', function () {
       const file = this.files && this.files[0];

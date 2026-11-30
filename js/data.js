@@ -61,6 +61,8 @@
     categoryImages: {},
     whatsappPromptVersion: 2,
     factoryCleanVersion: 4,
+    blackFridayEnabled: false,
+    blackFridayBannerText: 'BLACK FRIDAY — Descuentos especiales por tiempo limitado',
     whatsapp: {
       phone: '584243080639',
       message: 'Hola {tienda} 👋 Quiero pedir:\n\n• {producto}\nCantidad: {cantidad}\nPrecio: {precio}\n\n¿Está disponible?',
@@ -110,7 +112,8 @@
     box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m21 8-9-5-9 5 9 5 9-5Z"/><path d="m3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>',
     download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>',
     eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
-    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+    tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".6" fill="currentColor"/></svg>'
   };
 
   /* ---------- Utilidades ---------- */
@@ -241,6 +244,23 @@
       p.gender = tax.gender;
       p.offerType = tax.offerType;
       p.category = categoryFromTaxonomy(p);
+
+      // Precio de referencia "Antes" (compareAtPrice). Regla estricta:
+      // vacío, no numérico o <= price → null (nunca inventar valores por defecto).
+      const priceNum = Number(p.price);
+      let compare = p.compareAtPrice;
+      if (compare === undefined || compare === null || compare === '') compare = p.oldPrice;
+      const compareNum = Number(compare);
+      p.compareAtPrice = (isFinite(compareNum) && compareNum > priceNum)
+        ? Math.round(compareNum * 100) / 100
+        : null;
+      // Campo heredado retirado para no dejar valores fantasma.
+      if (Object.prototype.hasOwnProperty.call(p, 'oldPrice')) delete p.oldPrice;
+      // Etiqueta promocional opcional: vacío → null.
+      const promo = p.promoLabel;
+      p.promoLabel = (promo !== undefined && promo !== null && String(promo).trim() !== '')
+        ? String(promo).trim().slice(0, 40)
+        : null;
     });
     return products;
   }
@@ -399,6 +419,17 @@
   function formatPrice(value) {
     const num = Number(value) || 0;
     return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  /* Información de descuento: precio "Antes" y porcentaje real calculado.
+     Devuelve nulls cuando no hay descuento válido (compareAtPrice <= price). */
+  function promoInfo(product) {
+    if (!product) return { compareAt: null, percent: null };
+    const priceNum = Number(product.price);
+    const compareNum = Number(product.compareAtPrice);
+    if (!isFinite(compareNum) || compareNum <= priceNum) return { compareAt: null, percent: null };
+    const percent = Math.round(((compareNum - priceNum) / compareNum) * 100);
+    return { compareAt: compareNum, percent: percent };
   }
 
   function hexToRgb(hex) {
@@ -613,6 +644,11 @@
     return store ? store.saveProduct(product) : Promise.reject(new Error('unavailable'));
   }
 
+  function cloudWriteProducts(products) {
+    const store = firestore();
+    return store ? store.saveProducts(products) : Promise.reject(new Error('unavailable'));
+  }
+
   function cloudDeleteProduct(id) {
     const store = firestore();
     return store ? store.deleteProduct(id) : Promise.reject(new Error('unavailable'));
@@ -706,6 +742,7 @@
     CACHE_KEY: CACHE_KEY,
     escapeHtml: escapeHtml,
     formatPrice: formatPrice,
+    promoInfo: promoInfo,
     hexToRgb: hexToRgb,
     luminance: luminance,
     contrastColor: contrastColor,
@@ -725,6 +762,7 @@
     mergeCloudConfig: mergeCloudConfig,
     cloudSaveStore: cloudSaveStore,
     cloudWriteProduct: cloudWriteProduct,
+    cloudWriteProducts: cloudWriteProducts,
     cloudDeleteProduct: cloudDeleteProduct,
     cloudWriteReview: cloudWriteReview,
     cloudUpdateReview: cloudUpdateReview,

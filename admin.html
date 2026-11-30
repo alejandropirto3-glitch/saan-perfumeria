@@ -101,6 +101,10 @@
           <span class="ad-nav-ico" data-icon="menu"></span>
           <span>Secciones</span>
         </button>
+        <button class="ad-nav-item" type="button" data-tab="blackfriday">
+          <span class="ad-nav-ico" data-icon="tag"></span>
+          <span>Black Friday</span>
+        </button>
         <button class="ad-nav-item" type="button" data-tab="whatsapp">
           <span class="ad-nav-ico" data-icon="whatsapp"></span>
           <span>WhatsApp</span>
@@ -395,7 +399,10 @@
               <h2>Gestión de perfumes</h2>
               <p>Añade, edita o elimina fragancias. Indica la cantidad disponible y actualízala desde Inventario.</p>
             </div>
-            <button class="btn-ad btn-ad-primary btn-ad-cta" type="button" id="addProductBtn"><span data-icon="plus"></span> Agregar nuevo perfume</button>
+            <div class="panel-intro-actions">
+              <button class="btn-ad btn-ad-ghost" type="button" id="clearDiscountsBtn"><span data-icon="tag"></span> Limpiar todos los descuentos</button>
+              <button class="btn-ad btn-ad-primary btn-ad-cta" type="button" id="addProductBtn"><span data-icon="plus"></span> Agregar nuevo perfume</button>
+            </div>
           </div>
 
           <div class="ad-card ad-card-table">
@@ -569,6 +576,52 @@
               </div>
               <p class="section-preview-note"><span data-icon="eye"></span> Los cambios se aplican al instante y no borran contenido.</p>
             </aside>
+          </div>
+        </section>
+
+        <!-- ---------- BLACK FRIDAY ---------- -->
+        <section class="ad-panel" data-panel="blackfriday" hidden>
+          <div class="panel-intro">
+            <div>
+              <p class="panel-kicker">Campañas</p>
+              <h2>Modo Black Friday</h2>
+              <p>Activa el modo promocional en cualquier temporada, controla el cintillo superior y administra los descuentos por perfume.</p>
+            </div>
+            <span class="panel-badge"><span data-icon="tag"></span> Ofertas por tiempo limitado</span>
+          </div>
+
+          <div class="ad-grid-2">
+            <div class="ad-card">
+              <div class="ad-card-head">
+                <div>
+                  <h3>Interruptor maestro</h3>
+                  <p>Enciende o apaga el modo Black Friday en toda la tienda.</p>
+                </div>
+              </div>
+              <div class="bf-toggle-row">
+                <div class="bf-toggle-copy">
+                  <strong>Modo Black Friday</strong>
+                  <p>Muestra el cintillo superior y prioriza las etiquetas de descuento.</p>
+                </div>
+                <button class="switch" type="button" role="switch" aria-checked="false" id="bfToggle" aria-label="Activar o desactivar el modo Black Friday"></button>
+              </div>
+              <label class="field">
+                <span class="field-label">Texto del banner superior</span>
+                <input type="text" id="bfBannerText" maxlength="90" placeholder="BLACK FRIDAY — Descuentos especiales por tiempo limitado">
+                <span class="field-hint">Se muestra en el cintillo superior de la tienda cuando el modo está activo.</span>
+              </label>
+            </div>
+
+            <div class="ad-card">
+              <div class="ad-card-head">
+                <div>
+                  <h3>Descuentos por perfume</h3>
+                  <p>Ofertas individuales con precio "Antes" y "Ahora".</p>
+                </div>
+              </div>
+              <p class="bf-copy">Aplica o quita descuentos desde la pestaña <strong>Perfumes</strong> (acción rápida en cada fila) o limpia todos los descuentos de una vez cuando termine la campaña.</p>
+              <button class="btn-ad btn-ad-ghost" type="button" id="clearDiscountsBtn2"><span data-icon="tag"></span> Limpiar todos los descuentos</button>
+            </div>
           </div>
         </section>
 

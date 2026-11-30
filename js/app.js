@@ -20,7 +20,7 @@
   let logoClicks = 0;
   let logoTimer = null;
   let searchOverlayOpen = false;
-  let scentPrefs = { aroma: [], occasion: '', projection: '' };
+  let scentPrefs = { gender: '', aroma: [], occasion: '', projection: '' };
   let reviewRating = 0;
 
   if (!cart || typeof cart !== 'object' || Array.isArray(cart)) cart = {};
@@ -170,6 +170,14 @@
     el.textContent = config.branding.announcement || '';
   }
 
+  function renderBlackFridayBanner() {
+    const el = $('#bfBanner');
+    if (!el) return;
+    const enabled = config.blackFridayEnabled === true;
+    el.hidden = !enabled;
+    if (enabled) el.textContent = config.blackFridayBannerText || 'BLACK FRIDAY';
+  }
+
   /* ---------- Hero ---------- */
   function renderHero() {
     const b = config.branding;
@@ -239,12 +247,29 @@
   }
 
   /* ---------- Productos ---------- */
+  function promoLabelText(p) {
+    if (p.promoLabel) return p.promoLabel;
+    if (config.blackFridayEnabled === true) return 'BLACK FRIDAY';
+    return '';
+  }
+
+  function promoBadges(p) {
+    const promo = E.promoInfo(p);
+    if (!promo.compareAt) return '';
+    let html = '<span class="badge badge-promo">-' + promo.percent + '%</span>';
+    const label = promoLabelText(p);
+    if (label) html += '<span class="badge badge-promo">' + esc(label) + '</span>';
+    return html;
+  }
+
   function productCard(p, index) {
     const isFav = favorites.indexOf(p.id) !== -1;
     const out = !E.isAvailable(p);
-    const old = Number(p.oldPrice) > Number(p.price) ? '<span class="old">' + price(p.oldPrice) + '</span>' : '';
+    const promo = E.promoInfo(p);
+    const old = promo.compareAt ? '<span class="old">Antes ' + price(promo.compareAt) + '</span>' : '';
     const badge = p.badge ? '<span class="badge badge-brand">' + esc(p.badge) + '</span>' : '';
     const soldOut = out ? '<span class="badge badge-out">Agotado</span>' : '';
+    const promoBadgesHtml = promoBadges(p);
     const buy = out
       ? '<button class="card-buy is-soldout" type="button" disabled>Agotado</button>'
       : (config.sections.buyButtons
@@ -254,7 +279,7 @@
       '<article class="product-card' + (out ? ' is-sold-out' : '') + '" style="animation-delay:' + Math.min(index * 45, 300) + 'ms">' +
         '<div class="card-media" data-open="' + esc(p.id) + '" role="button" tabindex="0" aria-label="Ver ' + esc(p.name) + '">' +
           '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + ' · ' + esc(p.brand) + '" loading="lazy">' +
-          '<div class="card-badges">' + soldOut + badge + '</div>' +
+          '<div class="card-badges">' + soldOut + badge + promoBadgesHtml + '</div>' +
           (config.sections.favorites
             ? '<button class="fav-btn' + (isFav ? ' is-active' : '') + '" type="button" data-fav="' + esc(p.id) + '" aria-label="Añadir a favoritos" aria-pressed="' + isFav + '">' + icon('heart') + '</button>'
             : '') +
@@ -264,7 +289,7 @@
           '<h3 class="card-name" data-open="' + esc(p.id) + '">' + esc(p.name) + '</h3>' +
           '<p class="card-meta">' + esc(p.description || '') + '</p>' +
           '<div class="card-bottom">' +
-            '<div class="card-price">' + price(p.price) + old + '<span class="card-price-note">' + (out ? 'Agotado · Sin stock' : esc(p.size)) + '</span></div>' +
+            '<div class="card-price">' + (promo.compareAt ? '<span class="card-price-now">Ahora ' + price(p.price) + '</span>' : price(p.price)) + old + '<span class="card-price-note">' + (out ? 'Agotado · Sin stock' : esc(p.size)) + '</span></div>' +
             buy +
           '</div>' +
         '</div>' +
@@ -273,11 +298,22 @@
 
   function renderProducts() {
     const all = visibleProducts();
-    const list = activeCategory === 'Todos' ? all : all.filter(function (p) { return p.category === activeCategory; });
+    const onSale = all.filter(function (p) { return E.promoInfo(p).compareAt; });
+    const showOffers = onSale.length > 0 || config.blackFridayEnabled === true;
+    if (activeCategory === 'Ofertas' && !showOffers) activeCategory = 'Todos';
+
+    let list;
+    if (activeCategory === 'Ofertas') list = onSale;
+    else if (activeCategory === 'Todos') list = all;
+    else list = all.filter(function (p) { return p.category === activeCategory; });
 
     const chips = [{ id: 'Todos', label: 'Todos' }].concat(E.CATEGORIES.map(function (c) { return { id: c.id, label: c.id }; }));
+    if (showOffers) chips.push({ id: 'Ofertas', label: 'Ofertas' });
     $('#filterChips').innerHTML = chips.map(function (c) {
-      const count = c.id === 'Todos' ? all.length : all.filter(function (p) { return p.category === c.id; }).length;
+      let count;
+      if (c.id === 'Todos') count = all.length;
+      else if (c.id === 'Ofertas') count = onSale.length;
+      else count = all.filter(function (p) { return p.category === c.id; }).length;
       return '<button class="chip' + (activeCategory === c.id ? ' is-active' : '') + '" type="button" role="tab" aria-selected="' + (activeCategory === c.id) + '" data-filter="' + esc(c.id) + '">' + esc(c.label) + ' <span style="opacity:.55">' + count + '</span></button>';
     }).join('');
 
@@ -292,10 +328,15 @@
     }
     const clearFilter = $('#clearFilterBtn');
     if (clearFilter) clearFilter.hidden = all.length === 0;
-    $('#productsTitle').textContent = activeCategory === 'Todos' ? 'Más vendidos' : activeCategory;
-    $('#productsSub').textContent = activeCategory === 'Todos'
-      ? 'Los que más se llevan nuestros clientes.'
-      : 'Nuestra selección de ' + activeCategory.toLowerCase() + ' disponibles ahora.';
+    if (activeCategory === 'Ofertas') {
+      $('#productsTitle').textContent = 'Ofertas';
+      $('#productsSub').textContent = 'Perfumes con descuento por tiempo limitado.';
+    } else {
+      $('#productsTitle').textContent = activeCategory === 'Todos' ? 'Más vendidos' : activeCategory;
+      $('#productsSub').textContent = activeCategory === 'Todos'
+        ? 'Los que más se llevan nuestros clientes.'
+        : 'Nuestra selección de ' + activeCategory.toLowerCase() + ' disponibles ahora.';
+    }
   }
 
   /* ---------- Selecciones ---------- */
@@ -320,6 +361,11 @@
 
   /* ---------- Scent AI ---------- */
   const SCENT_OPTIONS = {
+    gender: [
+      { value: 'mujer', label: 'Mujer', desc: 'Femeninas y unisex' },
+      { value: 'hombre', label: 'Hombre', desc: 'Masculinas y unisex' },
+      { value: 'unisex', label: 'Me da igual', desc: 'Todas las fragancias' }
+    ],
     aroma: [
       { value: 'dulce', label: 'Dulce', desc: 'Vainilla · caramelo' },
       { value: 'fresco', label: 'Fresco', desc: 'Cítrico · limpio' },
@@ -416,7 +462,8 @@
   function scentReason(product, prefs) {
     const first = String(product.description || '').split('.')[0].trim();
     const aromaText = aromaLabelsOf(prefs).join(' + ') || 'Aroma';
-    const profile = aromaText + ' · ' +
+    const genderLabel = scentOptionLabel('gender', prefs.gender);
+    const profile = (genderLabel ? genderLabel + ' · ' : '') + aromaText + ' · ' +
       scentOptionLabel('occasion', prefs.occasion) + ' · ' +
       scentOptionLabel('projection', prefs.projection);
     return (first ? first + '. ' : '') + 'Perfil: ' + profile + '.';
@@ -442,29 +489,37 @@
   }
 
   function updateScentStatus() {
-    const count = ['aroma', 'occasion', 'projection'].filter(function (k) {
+    const count = ['gender', 'aroma', 'occasion', 'projection'].filter(function (k) {
       return k === 'aroma' ? scentPrefs.aroma.length > 0 : !!scentPrefs[k];
     }).length;
     const status = $('#scentStatus');
     const run = $('#scentRun');
     if (status) {
-      status.textContent = count === 3
+      status.textContent = count === 4
         ? 'Perfil completo · pulsa “Ver mi match ideal”.'
-        : 'Paso ' + count + ' de 3 · elige aroma, ocasión y proyección.';
+        : 'Paso ' + count + ' de 4 · elige para quién, aroma, ocasión y proyección.';
     }
     if (run) {
-      run.disabled = count !== 3;
-      run.textContent = count === 3 ? 'Ver mi match ideal' : 'Completa tu perfil';
+      run.disabled = count !== 4;
+      run.textContent = count === 4 ? 'Ver mi match ideal' : 'Completa tu perfil';
     }
   }
 
+  function matchesGender(product, gender) {
+    if (!gender || gender === 'unisex') return true;
+    if (gender === 'mujer') return product.gender === 'Dama' || product.gender === 'Unisex';
+    if (gender === 'hombre') return product.gender === 'Caballero' || product.gender === 'Unisex';
+    return true;
+  }
+
   function runScentMatch() {
-    if (!scentPrefs.aroma.length || !scentPrefs.occasion || !scentPrefs.projection) {
+    if (!scentPrefs.gender || !scentPrefs.aroma.length || !scentPrefs.occasion || !scentPrefs.projection) {
       updateScentStatus();
-      toast('Elige aroma, ocasión y proyección para activar Scent AI.', true);
+      toast('Elige para quién, aroma, ocasión y proyección para activar Scent AI.', true);
       return;
     }
-    const scored = inStock().map(function (p) {
+    const pool = inStock().filter(function (p) { return matchesGender(p, scentPrefs.gender); });
+    const scored = pool.map(function (p) {
       return { product: p, raw: scentScore(p, scentPrefs) };
     }).sort(function (a, b) {
       return b.raw - a.raw || Number(b.product.price) - Number(a.product.price);
@@ -507,7 +562,7 @@
   }
 
   function resetScentMatch() {
-    scentPrefs = { aroma: [], occasion: '', projection: '' };
+    scentPrefs = { gender: '', aroma: [], occasion: '', projection: '' };
     const results = $('#scentResults');
     if (results) { results.hidden = true; results.classList.remove('is-visible'); }
     renderScentAI();
@@ -730,7 +785,8 @@
     modalProductId = id;
     modalQty = 1;
 
-    const old = Number(p.oldPrice) > Number(p.price) ? '<span class="old">' + price(p.oldPrice) + '</span>' : '';
+    const promo = E.promoInfo(p);
+    const old = promo.compareAt ? '<span class="old">Antes ' + price(promo.compareAt) + '</span>' : '';
     const out = !E.isAvailable(p);
     const qty = E.availableQty(p);
     const buyBlock = out
@@ -755,7 +811,8 @@
             '<span class="modal-brand">' + esc(p.brand) + '</span>' +
             '<h2 class="modal-title" id="modalTitle">' + esc(p.name) + '</h2>' +
             '<span class="modal-stock' + (out ? ' is-out' : '') + '">' + (out ? 'Agotado' : qty + (qty === 1 ? ' disponible' : ' disponibles')) + '</span>' +
-            '<div class="modal-price">' + price(p.price) + old + '</div>' +
+            (promo.compareAt ? '<div class="modal-promo">' + promoBadges(p) + '</div>' : '') +
+            '<div class="modal-price">' + (promo.compareAt ? '<span class="modal-price-now">Ahora ' + price(p.price) + '</span>' : price(p.price)) + old + '</div>' +
             '<p class="modal-desc">' + esc(p.description || '') + '</p>' +
             '<div class="modal-specs">' + specs + '</div>' +
             '<div class="modal-buy">' +
@@ -1108,6 +1165,7 @@
   function renderAll() {
     E.applyTheme(config);
     renderAnnouncement();
+    renderBlackFridayBanner();
     renderHeader();
     renderHero();
     renderCategories();
@@ -1298,7 +1356,8 @@
       if (t.closest('#scentRun')) { runScentMatch(); return; }
       if (t.closest('#scentReset')) { resetScentMatch(); return; }
       if (t.closest('[data-scent-advisor]')) {
-        whatsappFor('Hola ' + config.branding.storeName + ' 👋 Scent AI me recomendó un perfil ' +
+        whatsappFor('Hola ' + config.branding.storeName + ' 👋 Scent AI me recomendó un perfil para ' +
+          scentOptionLabel('gender', scentPrefs.gender) + ', con aroma ' +
           (aromaLabelsOf(scentPrefs).join(' + ') || 'Aroma') + ', para ' + scentOptionLabel('occasion', scentPrefs.occasion) +
           ', con proyección ' + scentOptionLabel('projection', scentPrefs.projection) +
           '. ¿Me ayudan a confirmar mi perfume ideal?');

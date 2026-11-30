@@ -41,6 +41,7 @@
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
   <div class="topbar" id="topbar">
+    <div class="bf-banner" id="bfBanner" role="region" aria-label="Black Friday" hidden></div>
     <div class="announcement" id="announcement" role="region" aria-label="Anuncio"></div>
     <header class="site-header" id="siteHeader">
       <div class="header-inner">
@@ -139,74 +140,6 @@
       </div>
     </section>
 
-    <section class="section section-scent" id="scentAI" aria-labelledby="scentTitle" hidden>
-      <div class="container">
-        <div class="scent-shell reveal">
-          <div class="scent-aurora" aria-hidden="true"></div>
-          <div class="scent-head">
-            <div class="scent-head-copy">
-              <p class="scent-eyebrow">Scent AI <span class="scent-beta">Beta</span></p>
-              <h2 class="scent-title" id="scentTitle">Tu perfume ideal,<br><em>calculado para ti.</em></h2>
-              <p class="scent-lede">Cruza tus preferencias con nuestro catálogo y recibe tres fragancias afines a tu estilo. Sin pruebas a ciegas.</p>
-            </div>
-            <div class="scent-orb" aria-hidden="true">
-              <span class="scent-orb-core">AI</span>
-              <span class="scent-orb-ring"></span>
-              <span class="scent-orb-ring is-two"></span>
-              <span class="scent-orb-dot"></span>
-            </div>
-          </div>
-
-          <div class="scent-steps">
-            <div class="scent-step">
-              <div class="scent-step-head">
-                <span class="scent-step-num">01</span>
-                <div><h3>Aroma</h3><p>Elige una o varias familias.</p></div>
-              </div>
-              <div class="scent-options" id="scent-aroma" role="group" aria-label="Preferencia de aroma (selección múltiple)"></div>
-            </div>
-            <div class="scent-step">
-              <div class="scent-step-head">
-                <span class="scent-step-num">02</span>
-                <div><h3>Ocasión</h3><p>Cuándo lo vas a usar.</p></div>
-              </div>
-              <div class="scent-options" id="scent-occasion" role="group" aria-label="Ocasión de uso"></div>
-            </div>
-            <div class="scent-step">
-              <div class="scent-step-head">
-                <span class="scent-step-num">03</span>
-                <div><h3>Proyección</h3><p>Cuánto quieres que se note.</p></div>
-              </div>
-              <div class="scent-options" id="scent-projection" role="group" aria-label="Nivel de proyección"></div>
-            </div>
-          </div>
-
-          <div class="scent-console">
-            <div class="scent-status-row">
-              <span class="scent-pulse" aria-hidden="true"></span>
-              <p id="scentStatus" aria-live="polite">Paso 0 de 3 · elige aroma, ocasión y proyección.</p>
-            </div>
-            <button class="scent-run" id="scentRun" type="button" disabled>Completa tu perfil</button>
-          </div>
-
-          <div class="scent-results" id="scentResults" hidden>
-            <div class="scent-results-head">
-              <div>
-                <span class="scent-results-eyebrow">Recomendación personalizada</span>
-                <h3>Tu match ideal</h3>
-              </div>
-              <button class="scent-reset" id="scentReset" type="button">Probar otra combinación</button>
-            </div>
-            <div class="scent-results-grid" id="scentResultsGrid"></div>
-            <div class="scent-results-foot">
-              <p>Scent AI es una guía de afinidad. La mejor prueba siempre es sentirla en tu piel.</p>
-              <button class="scent-advisor-link" type="button" data-scent-advisor>Asesoría por WhatsApp <span data-icon="arrow"></span></button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <section class="offer-banner" id="offerBanner" aria-labelledby="offerTitle">
       <div class="container offer-inner">
         <div class="offer-copy">
@@ -252,6 +185,81 @@
         </div>
         <div class="tabs" id="selectionTabs" role="tablist" aria-label="Selecciones"></div>
         <div class="product-grid product-grid-compact" id="selectionGrid"></div>
+      </div>
+    </section>
+
+    <section class="section section-scent" id="scentAI" aria-labelledby="scentTitle" hidden>
+      <div class="container">
+        <div class="scent-shell reveal">
+          <div class="scent-aurora" aria-hidden="true"></div>
+          <div class="scent-head">
+            <div class="scent-head-copy">
+              <p class="scent-eyebrow">Scent AI <span class="scent-beta">Beta</span></p>
+              <h2 class="scent-title" id="scentTitle">Tu perfume ideal,<br><em>calculado para ti.</em></h2>
+              <p class="scent-lede">Cruza tus preferencias con nuestro catálogo y recibe tres fragancias afines a tu estilo. Sin pruebas a ciegas.</p>
+            </div>
+            <div class="scent-orb" aria-hidden="true">
+              <span class="scent-orb-core">AI</span>
+              <span class="scent-orb-ring"></span>
+              <span class="scent-orb-ring is-two"></span>
+              <span class="scent-orb-dot"></span>
+            </div>
+          </div>
+
+          <div class="scent-steps">
+            <div class="scent-step">
+              <div class="scent-step-head">
+                <span class="scent-step-num">01</span>
+                <div><h3>Para quién</h3><p>Mujer, hombre o me da igual.</p></div>
+              </div>
+              <div class="scent-options" id="scent-gender" role="group" aria-label="Público objetivo"></div>
+            </div>
+            <div class="scent-step">
+              <div class="scent-step-head">
+                <span class="scent-step-num">02</span>
+                <div><h3>Aroma</h3><p>Elige una o varias familias.</p></div>
+              </div>
+              <div class="scent-options" id="scent-aroma" role="group" aria-label="Preferencia de aroma (selección múltiple)"></div>
+            </div>
+            <div class="scent-step">
+              <div class="scent-step-head">
+                <span class="scent-step-num">03</span>
+                <div><h3>Ocasión</h3><p>Cuándo lo vas a usar.</p></div>
+              </div>
+              <div class="scent-options" id="scent-occasion" role="group" aria-label="Ocasión de uso"></div>
+            </div>
+            <div class="scent-step">
+              <div class="scent-step-head">
+                <span class="scent-step-num">04</span>
+                <div><h3>Proyección</h3><p>Cuánto quieres que se note.</p></div>
+              </div>
+              <div class="scent-options" id="scent-projection" role="group" aria-label="Nivel de proyección"></div>
+            </div>
+          </div>
+
+          <div class="scent-console">
+            <div class="scent-status-row">
+              <span class="scent-pulse" aria-hidden="true"></span>
+              <p id="scentStatus" aria-live="polite">Paso 0 de 4 · elige para quién, aroma, ocasión y proyección.</p>
+            </div>
+            <button class="scent-run" id="scentRun" type="button" disabled>Completa tu perfil</button>
+          </div>
+
+          <div class="scent-results" id="scentResults" hidden>
+            <div class="scent-results-head">
+              <div>
+                <span class="scent-results-eyebrow">Recomendación personalizada</span>
+                <h3>Tu match ideal</h3>
+              </div>
+              <button class="scent-reset" id="scentReset" type="button">Probar otra combinación</button>
+            </div>
+            <div class="scent-results-grid" id="scentResultsGrid"></div>
+            <div class="scent-results-foot">
+              <p>Scent AI es una guía de afinidad. La mejor prueba siempre es sentirla en tu piel.</p>
+              <button class="scent-advisor-link" id="scentAdvisorBtn" type="button" data-scent-advisor>Asesoría por WhatsApp <span data-icon="arrow"></span></button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 

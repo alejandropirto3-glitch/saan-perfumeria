@@ -244,6 +244,19 @@ ul { padding: 0; list-style: none; }
   text-transform: uppercase;
   line-height: 1.2;
 }
+.bf-banner {
+  background: var(--on-brand);
+  color: var(--brand);
+  text-align: center;
+  padding: 9px 16px;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
 .site-header {
   background: var(--brand);
   color: var(--on-brand);
@@ -757,6 +770,7 @@ ul { padding: 0; list-style: none; }
 }
 .badge-brand { background: var(--accent); color: var(--on-accent); }
 .badge-out { background: color-mix(in srgb, var(--ink) 84%, var(--card-bg)); color: var(--paper); }
+.badge-promo { background: var(--ink); color: var(--paper); }
 .product-card.is-sold-out .card-media img { filter: grayscale(0.75); opacity: 0.62; }
 .card-buy.is-soldout { background: var(--surface-2); color: var(--muted); cursor: not-allowed; }
 .fav-btn {
@@ -1439,6 +1453,7 @@ ul { padding: 0; list-style: none; }
 .modal-stock.is-out::before { background: var(--muted-2); }
 .modal-price { display: flex; align-items: baseline; gap: 10px; margin-top: 18px; font-size: 27px; font-weight: 700; letter-spacing: -0.03em; }
 .modal-price .old { font-size: 15px; color: var(--muted-2); font-weight: 500; text-decoration: line-through; }
+.modal-promo { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .modal-desc { margin-top: 14px; font-size: 14px; line-height: 1.7; color: var(--muted); }
 .modal-specs { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
 .modal-spec { height: 30px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
@@ -1686,7 +1701,7 @@ ul { padding: 0; list-style: none; }
 
 .scent-steps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   padding: clamp(10px, 1.3vw, 14px) 0;
 }
@@ -2035,6 +2050,7 @@ ul { padding: 0; list-style: none; }
 
 @media (max-width: 560px) {
   .announcement { font-size: 9px; letter-spacing: 0.14em; padding: 8px 10px; }
+  .bf-banner { font-size: 8.5px; letter-spacing: 0.12em; padding: 8px 10px; }
   .header-inner { padding: 0 14px; gap: 6px; }
   .brand img { height: 30px; }
   .brand .brand-text { max-width: none; font-size: clamp(15px, 3.6vw, 19px); letter-spacing: 0.06em; }

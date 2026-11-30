@@ -177,6 +177,17 @@
     });
   }
 
+  function saveProducts(products) {
+    if (!products || !products.length) return Promise.resolve();
+    return whenReady().then(function () {
+      var batch = db.batch();
+      products.forEach(function (product) {
+        batch.set(db.collection(coll.products).doc(String(product.id)), product);
+      });
+      return batch.commit();
+    });
+  }
+
   function deleteProduct(id) {
     return whenReady().then(function () {
       return db.collection(coll.products).doc(String(id)).delete();
@@ -209,6 +220,7 @@
     watchStore: watchStore,
     saveStore: saveStore,
     saveProduct: saveProduct,
+    saveProducts: saveProducts,
     deleteProduct: deleteProduct,
     saveReview: saveReview,
     updateReview: updateReview,

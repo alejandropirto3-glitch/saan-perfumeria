@@ -91,6 +91,7 @@ ul { padding: 0; list-style: none; }
 }
 .btn-ad-icon:hover { color: var(--ad-ink); border-color: var(--ad-line-strong); background: #fafaf8; }
 .btn-ad-icon.is-danger:hover { color: var(--ad-danger); border-color: #efc9c6; background: var(--ad-danger-soft); }
+.btn-ad-icon.is-discount { color: var(--brand, #0a0a0a); border-color: color-mix(in srgb, var(--brand, #0a0a0a) 32%, #fff); background: color-mix(in srgb, var(--brand, #0a0a0a) 6%, #fff); }
 .btn-ad-icon [data-icon] { font-size: 15px; }
 
 /* ============================================================
@@ -907,6 +908,7 @@ ul { padding: 0; list-style: none; }
   padding: 1px 5px;
   border-radius: 4px;
 }
+.ap-badge.is-promo { color: #fff; background: #0a0a0a; border-color: #0a0a0a; }
 .ap-cat { font-size: 11px; color: var(--ad-muted); }
 .ap-price { font-size: 12.5px; font-weight: 600; }
 .ap-price small { display: block; font-size: 9.5px; font-weight: 400; color: var(--ad-muted-2); text-decoration: line-through; }
@@ -1012,6 +1014,51 @@ ul { padding: 0; list-style: none; }
   border-radius: 4px;
   margin-left: 10px;
 }
+
+/* ============================================================
+   BLACK FRIDAY
+   ============================================================ */
+.bf-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--ad-line);
+  border-radius: 12px;
+  background: #fcfcfa;
+}
+.bf-toggle-copy strong { display: block; font-size: 12.5px; font-weight: 600; }
+.bf-toggle-copy p { margin-top: 3px; font-size: 11px; color: var(--ad-muted); }
+.bf-copy { margin-top: 12px; margin-bottom: 14px; font-size: 12px; color: var(--ad-muted); line-height: 1.6; }
+.bf-copy strong { color: var(--ad-ink); }
+
+.pf-discount-calc {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid #cfe8d9;
+  border-radius: 9px;
+  background: #f2fbf6;
+  color: #24794c;
+  font-size: 12px;
+}
+.pf-discount-calc strong { font-family: var(--ad-display); font-weight: 700; }
+.pf-discount-calc span { color: var(--ad-muted); }
+
+.qd-preview {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--ad-line);
+  border-radius: 9px;
+  background: #f7f7f4;
+  font-size: 12px;
+  color: var(--ad-muted);
+}
+.qd-preview strong { color: var(--ad-ink); }
 
 /* ============================================================
    WHATSAPP

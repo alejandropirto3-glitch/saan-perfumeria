@@ -245,14 +245,15 @@
       p.offerType = tax.offerType;
       p.category = categoryFromTaxonomy(p);
 
-      // Precio de referencia "Antes" (compareAtPrice). Regla estricta:
+      // Precio actual y precio de referencia "Antes" (compareAtPrice). Regla estricta:
       // vacío, no numérico o <= price → null (nunca inventar valores por defecto).
       const priceNum = Number(p.price);
+      p.price = (isFinite(priceNum) && priceNum >= 0) ? roundToTwoDecimals(priceNum) : 0;
       let compare = p.compareAtPrice;
       if (compare === undefined || compare === null || compare === '') compare = p.oldPrice;
       const compareNum = Number(compare);
-      p.compareAtPrice = (isFinite(compareNum) && compareNum > priceNum)
-        ? Math.round(compareNum * 100) / 100
+      p.compareAtPrice = (isFinite(compareNum) && compareNum > p.price)
+        ? roundToTwoDecimals(compareNum)
         : null;
       // Campo heredado retirado para no dejar valores fantasma.
       if (Object.prototype.hasOwnProperty.call(p, 'oldPrice')) delete p.oldPrice;
@@ -416,6 +417,12 @@
       .replace(/'/g, '&#39;');
   }
 
+  function roundToTwoDecimals(value) {
+    const num = Number(value);
+    if (!isFinite(num)) return NaN;
+    return Math.round((num + Number.EPSILON) * 100) / 100;
+  }
+
   function formatPrice(value) {
     const num = Number(value) || 0;
     return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -427,7 +434,9 @@
     if (!product) return { compareAt: null, percent: null };
     const priceNum = Number(product.price);
     const compareNum = Number(product.compareAtPrice);
-    if (!isFinite(compareNum) || compareNum <= priceNum) return { compareAt: null, percent: null };
+    if (!isFinite(priceNum) || !isFinite(compareNum) || compareNum <= 0 || compareNum <= priceNum) {
+      return { compareAt: null, percent: null };
+    }
     const percent = Math.round(((compareNum - priceNum) / compareNum) * 100);
     return { compareAt: compareNum, percent: percent };
   }
@@ -741,6 +750,7 @@
     applyCachedTheme: applyCachedTheme,
     CACHE_KEY: CACHE_KEY,
     escapeHtml: escapeHtml,
+    roundToTwoDecimals: roundToTwoDecimals,
     formatPrice: formatPrice,
     promoInfo: promoInfo,
     hexToRgb: hexToRgb,

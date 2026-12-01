@@ -783,7 +783,7 @@
       if (!row || !calc) return;
       const priceNum = parseFloat($('#pfPrice').value);
       const compareNum = parseFloat($('#pfCompareAtPrice').value);
-      if (isFinite(priceNum) && isFinite(compareNum) && compareNum > priceNum && priceNum >= 0) {
+      if (isFinite(priceNum) && isFinite(compareNum) && compareNum > priceNum && priceNum > 0) {
         const pct = Math.round(((compareNum - priceNum) / compareNum) * 100);
         row.hidden = false;
         calc.innerHTML = 'Descuento calculado: <strong>-' + pct + '%</strong>' +
@@ -865,12 +865,17 @@
       return;
     }
 
+    const priceRounded = E.roundToTwoDecimals(price);
+    const compareAtRounded = (isFinite(compareAtPrice) && compareAtPrice > priceRounded)
+      ? E.roundToTwoDecimals(compareAtPrice)
+      : null;
+
     const data = {
       id: editingId || 'p-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
       name: name,
       brand: brand,
-      price: price,
-      compareAtPrice: (isFinite(compareAtPrice) && compareAtPrice > price) ? Math.round(compareAtPrice * 100) / 100 : null,
+      price: priceRounded,
+      compareAtPrice: compareAtRounded,
       promoLabel: promoLabel || null,
       category: category,
       fragranceType: fragranceType,
@@ -886,32 +891,31 @@
       badge: badge
     };
 
-    if (editingId) {
-      const idx = config.products.findIndex(function (p) { return p.id === editingId; });
-      if (idx !== -1) config.products[idx] = data;
-    } else {
-      config.products.unshift(data);
-    }
-
     const isNew = !editingId;
-    if (isNew && stockQty > 0) {
-      config.inventoryMovements = config.inventoryMovements || [];
-      config.inventoryMovements.unshift({
-        id: 'mov-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-        productId: data.id,
-        productName: data.name,
-        type: 'in',
-        qty: stockQty,
-        date: localDateISO(),
-        note: 'Entrada inicial de stock',
-        createdAt: new Date().toISOString()
-      });
-      config.inventoryMovements = config.inventoryMovements.slice(0, 120);
-    }
-    editingId = data.id;
+    const targetId = editingId;
     const cloudReady = window.SAANFirebase && typeof window.SAANFirebase.configured === 'function' && window.SAANFirebase.configured();
 
     const finishSave = function () {
+      if (targetId) {
+        const idx = config.products.findIndex(function (p) { return p.id === targetId; });
+        if (idx !== -1) config.products[idx] = data;
+      } else {
+        config.products.unshift(data);
+      }
+      if (isNew && stockQty > 0) {
+        config.inventoryMovements = config.inventoryMovements || [];
+        config.inventoryMovements.unshift({
+          id: 'mov-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+          productId: data.id,
+          productName: data.name,
+          type: 'in',
+          qty: stockQty,
+          date: localDateISO(),
+          note: 'Entrada inicial de stock',
+          createdAt: new Date().toISOString()
+        });
+        config.inventoryMovements = config.inventoryMovements.slice(0, 120);
+      }
       saveNow(true);
       closeAdModal();
       renderProductList();
@@ -1008,15 +1012,16 @@
     if (!p) return;
     quickDiscountId = id;
     const promo = E.promoInfo(p);
+    const basePrice = E.roundToTwoDecimals(promo.compareAt || Number(p.price));
     openModalRoot(
       '<div class="ad-modal-panel inv-modal-panel">' +
         '<div class="ad-modal-head">' +
-          '<div><h2>' + (promo.compareAt ? 'Editar descuento' : 'Aplicar descuento') + '</h2><p>' + esc(p.name) + ' · Precio actual: ' + E.formatPrice(p.price) + '</p></div>' +
+          '<div><h2>' + (promo.compareAt ? 'Editar descuento' : 'Aplicar descuento') + '</h2><p>' + esc(p.name) + ' · Precio base: ' + E.formatPrice(basePrice) + '</p></div>' +
           '<button class="ad-modal-close" type="button" data-close-ad-modal aria-label="Cerrar">' + icon('close') + '</button>' +
         '</div>' +
         '<div class="ad-modal-body">' +
           '<div class="form-grid-2">' +
-            '<label class="field"><span class="field-label">Porcentaje de descuento</span><input type="number" id="qdPercent" min="1" max="99" step="1" value="' + (promo.percent || 25) + '"><span class="field-hint">El precio "Antes" se calcula automáticamente.</span></label>' +
+            '<label class="field"><span class="field-label">Porcentaje de descuento</span><input type="number" id="qdPercent" min="1" max="99" step="1" value="' + (promo.percent || 25) + '"><span class="field-hint">Rebaja el precio final "Ahora" a partir del precio base.</span></label>' +
             '<label class="field"><span class="field-label">Etiqueta de promoción <span class="field-optional">opcional</span></span><input type="text" id="qdPromoLabel" maxlength="40" value="' + esc(p.promoLabel || '') + '" placeholder="BLACK FRIDAY, OFERTA..."></label>' +
           '</div>' +
           '<div class="qd-preview" id="qdPreview"></div>' +
@@ -1031,14 +1036,16 @@
     const updatePreview = function () {
       const preview = $('#qdPreview');
       if (!preview) return;
-      const pct = parseInt($('#qdPercent').value, 10);
-      const priceNum = Number(p.price);
-      if (isFinite(pct) && pct > 0 && pct < 100 && isFinite(priceNum)) {
-        const compareAt = Math.round((priceNum / (1 - pct / 100)) * 100) / 100;
-        preview.innerHTML = 'Antes <strong>' + E.formatPrice(compareAt) + '</strong> · Ahora <strong>' + E.formatPrice(priceNum) + '</strong> · Ahorro <strong>-' + pct + '%</strong>';
-      } else {
-        preview.innerHTML = '';
+      const pct = parseFloat($('#qdPercent').value);
+      if (isFinite(pct) && pct > 0 && pct < 100 && isFinite(basePrice) && basePrice > 0) {
+        const finalPrice = E.roundToTwoDecimals(basePrice * (1 - pct / 100));
+        if (isFinite(finalPrice) && finalPrice > 0 && finalPrice < basePrice) {
+          const realPct = Math.round(((basePrice - finalPrice) / basePrice) * 100);
+          preview.innerHTML = 'Antes <strong>' + E.formatPrice(basePrice) + '</strong> · Ahora <strong>' + E.formatPrice(finalPrice) + '</strong> · Ahorro <strong>-' + realPct + '%</strong>';
+          return;
+        }
       }
+      preview.innerHTML = '';
     };
     $('#qdPercent').addEventListener('input', updatePreview);
     $('#qdSaveBtn').addEventListener('click', saveQuickDiscount);
@@ -1050,25 +1057,44 @@
     const p = config.products.find(function (x) { return x.id === quickDiscountId; });
     if (!p) return;
     const err = $('#qdError');
-    const pct = parseInt($('#qdPercent').value, 10);
-    if (!isFinite(pct) || pct < 1 || pct > 99) {
+    if (err) err.hidden = true;
+    const pct = parseFloat($('#qdPercent').value);
+    if (!isFinite(pct) || pct <= 0 || pct >= 100) {
       err.textContent = 'Introduce un porcentaje entre 1 y 99.';
       err.hidden = false;
       return;
     }
-    const priceNum = Number(p.price);
-    const compareAt = Math.round((priceNum / (1 - pct / 100)) * 100) / 100;
+    const promo = E.promoInfo(p);
+    const basePrice = E.roundToTwoDecimals(promo.compareAt || Number(p.price));
+    if (!isFinite(basePrice) || basePrice <= 0) {
+      err.textContent = 'El perfume debe tener un precio base mayor a 0 para aplicar un descuento.';
+      err.hidden = false;
+      return;
+    }
+    const finalPrice = E.roundToTwoDecimals(basePrice * (1 - pct / 100));
+    if (!isFinite(finalPrice) || finalPrice <= 0 || finalPrice >= basePrice) {
+      err.textContent = 'El descuento resultante debe dejar un precio final mayor a 0 y menor al precio base.';
+      err.hidden = false;
+      return;
+    }
     const promoLabel = $('#qdPromoLabel').value.trim();
-    p.compareAtPrice = compareAt;
-    p.promoLabel = promoLabel || null;
+    const updated = Object.assign({}, p, {
+      price: finalPrice,
+      compareAtPrice: basePrice,
+      promoLabel: promoLabel || null
+    });
     const saveBtn = $('#qdSaveBtn');
     if (saveBtn) saveBtn.disabled = true;
-    E.cloudWriteProduct(p).then(function () {
+    E.cloudWriteProduct(updated).then(function () {
+      p.price = updated.price;
+      p.compareAtPrice = updated.compareAtPrice;
+      p.promoLabel = updated.promoLabel;
       quickDiscountId = null;
       closeAdModal();
       renderProductList();
       renderStats();
-      toast('Descuento aplicado a ' + p.name + ' (-' + pct + '%)');
+      const realPct = Math.round(((basePrice - finalPrice) / basePrice) * 100);
+      toast('Descuento aplicado a ' + p.name + ' (-' + realPct + '% · Ahora ' + E.formatPrice(finalPrice) + ')');
     }).catch(function () {
       if (saveBtn) saveBtn.disabled = false;
       err.textContent = 'No se pudo guardar en Firestore. Revisa tu conexión o tus permisos.';
@@ -1080,15 +1106,25 @@
   function removeDiscount(id) {
     const p = config.products.find(function (x) { return x.id === id; });
     if (!p) return;
+    const promo = E.promoInfo(p);
+    const restoredPrice = promo.compareAt ? E.roundToTwoDecimals(promo.compareAt) : E.roundToTwoDecimals(p.price);
     confirmDialog({
       title: 'Quitar descuento',
-      message: 'Se quitará el precio "Antes" y la etiqueta de promoción de "' + p.name + '".',
+      message: promo.compareAt
+        ? 'Se restaurará el precio original (' + E.formatPrice(restoredPrice) + ') y se quitará la etiqueta de promoción de "' + p.name + '".'
+        : 'Se quitará la etiqueta de promoción de "' + p.name + '".',
       confirmLabel: 'Quitar descuento',
       danger: false,
       onConfirm: function () {
-        p.compareAtPrice = null;
-        p.promoLabel = null;
-        E.cloudWriteProduct(p).then(function () {
+        const updated = Object.assign({}, p, {
+          price: restoredPrice,
+          compareAtPrice: null,
+          promoLabel: null
+        });
+        E.cloudWriteProduct(updated).then(function () {
+          p.price = updated.price;
+          p.compareAtPrice = null;
+          p.promoLabel = null;
           renderProductList();
           renderStats();
           toast('Descuento eliminado de ' + p.name);
@@ -1109,15 +1145,25 @@
     }
     confirmDialog({
       title: 'Limpiar todos los descuentos',
-      message: 'Se quitarán el precio "Antes" y la etiqueta de promoción de ' + discounted.length + ' perfume' + (discounted.length === 1 ? '' : 's') + '. ¿Continuar?',
+      message: 'Se restaurará el precio original y se quitará la etiqueta de promoción de ' + discounted.length + ' perfume' + (discounted.length === 1 ? '' : 's') + '. ¿Continuar?',
       confirmLabel: 'Limpiar descuentos',
       danger: false,
       onConfirm: function () {
-        discounted.forEach(function (p) {
-          p.compareAtPrice = null;
-          p.promoLabel = null;
+        const updatedList = discounted.map(function (p) {
+          const promo = E.promoInfo(p);
+          const restoredPrice = promo.compareAt ? E.roundToTwoDecimals(promo.compareAt) : E.roundToTwoDecimals(p.price);
+          return Object.assign({}, p, {
+            price: restoredPrice,
+            compareAtPrice: null,
+            promoLabel: null
+          });
         });
-        E.cloudWriteProducts(discounted).then(function () {
+        E.cloudWriteProducts(updatedList).then(function () {
+          updatedList.forEach(function (u, idx) {
+            discounted[idx].price = u.price;
+            discounted[idx].compareAtPrice = null;
+            discounted[idx].promoLabel = null;
+          });
           renderProductList();
           renderStats();
           toast('Descuentos eliminados de ' + discounted.length + ' perfume' + (discounted.length === 1 ? '' : 's'));
